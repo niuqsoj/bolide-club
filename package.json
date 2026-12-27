@@ -1,0 +1,24 @@
+{
+  "name": "bolide-club",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Bolide Club — a local couch multiplayer top-down drift racer with tiny customizable cars.",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1 --port 5199 --strictPort",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 5199 --strictPort",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "serve": "vite preview --host 0.0.0.0 --port 5205 --strictPort"
+  },
+  "dependencies": {
+    "@fontsource-variable/outfit": "^6.0.0",
+    "@fontsource/bungee": "^6.0.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.3",
+    "vite": "^8.4.6",
+    "vitest": "^4.0.18"
+  }
+}

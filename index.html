@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#141826" />
+    <meta
+      name="description"
+      content="Bolide Club — a local couch multiplayer top-down drift racer with tiny customizable cars."
+      data-i18n-content="meta.description"
+    />
+    <title data-i18n="meta.title">Bolide Club — Local Couch Drift Racing</title>
+    <link
+      rel="icon"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23141826'/%3E%3Cpath d='M10 38c0-7 6-10 12-12l5-7c2-3 5-4 8-4h6c4 0 7 2 9 6l4 6c5 2 8 5 8 11v5H10z' fill='%23ff5c45'/%3E%3Ccircle cx='21' cy='42' r='7' fill='%23fff4dc'/%3E%3Ccircle cx='46' cy='42' r='7' fill='%23fff4dc'/%3E%3C/svg%3E"
+    />
+  </head>
+  <body>
+    <div id="app" data-mode="title">
+      <canvas id="game-canvas" aria-hidden="true"></canvas>
+      <div class="world-vignette" aria-hidden="true"></div>
+
+      <!-- Top-right utility buttons (hidden during active racing) -->
+      <div class="top-tools" id="top-tools">
+        <button
+          class="icon-btn"
+          id="btn-mute"
+          type="button"
+          aria-label="Mute audio"
+          title="Mute audio (M)"
+          data-i18n-aria="tools.muteAria"
+          data-i18n-title="tools.muteTitle"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 9.2v5.6h3.7l4.8 3.8V5.4L7.7 9.2H4z" fill="currentColor" />
+            <path class="wave" d="M15.7 8.8c1.2 1 1.9 2.1 1.9 3.2s-.7 2.2-1.9 3.2M18.2 6.4c1.9 1.5 3 3.5 3 5.6s-1.1 4.1-3 5.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" />
+            <path class="slash" d="M4.5 4.5l15 15" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+          </svg>
+        </button>
+        <button
+          class="icon-btn"
+          id="btn-fullscreen"
+          type="button"
+          aria-label="Enter fullscreen"
+          title="Fullscreen (F)"
+          data-i18n-aria="tools.fullscreenAria"
+          data-i18n-title="tools.fullscreenTitle"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="fs-enter" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+            <path class="fs-exit" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </button>
+        <button
+          class="icon-btn"
+          id="btn-settings"
+          type="button"
+          aria-label="Settings"
+          title="Sound, language &amp; fullscreen"
+          data-i18n-aria="tools.settingsAria"
+          data-i18n-title="tools.settingsTitle"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 7h8M16 7h4M4 12h3M11 12h9M4 17h8M16 17h4" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" />
+            <circle cx="14" cy="7" r="2.2" fill="none" stroke="currentColor" stroke-width="2.1" />
+            <circle cx="9" cy="12" r="2.2" fill="none" stroke="currentColor" stroke-width="2.1" />
+            <circle cx="14" cy="17" r="2.2" fill="none" stroke="currentColor" stroke-width="2.1" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- TITLE -->
+      <section id="screen-title" class="screen screen-title" aria-label="Title screen" data-i18n-aria="title.aria">
+        <div class="title-shade" aria-hidden="true"></div>
+        <div class="title-topline">
+          <span class="eyebrow light" data-i18n="title.eyebrow">LOCAL CATCH-UP RACING · 1–2 PLAYERS</span>
+          <span class="title-version" data-i18n="title.tagline">ONE SCREEN · ONE SOFA · ZERO MERCY</span>
+        </div>
+
+        <div class="title-main">
+          <div class="logo-lockup">
+            <div class="logo-kicker" data-i18n="title.kicker">TINY CARS. BIG DRIFTS.</div>
+            <h1 class="logo" aria-label="Bolide Club">
+              <span class="logo-bolide">BOLIDE</span><span class="logo-club">CLUB</span>
+            </h1>
+            <p class="title-blurb" data-i18n="title.blurb">
+              Pocket-sized cars, handbrake flicks and the fastest line around the
+              kitchen table. Customise your ride, then settle it wheel-to-wheel.
+            </p>
+          </div>
+
+          <div class="title-cta">
+            <button id="btn-start" class="btn btn-primary btn-hero" type="button">
+              <span class="btn-spark" aria-hidden="true">▶</span>
+              <span data-i18n="title.start">START ENGINE</span>
+            </button>
+            <div class="title-subhint" data-i18n-html="title.startHintHtml">
+              press <kbd>SPACE</kbd> / <kbd>ENTER</kbd> / gamepad <kbd>A</kbd> — or click
+            </div>
+            <div class="title-badges">
+              <span class="pill-badge"><i style="background:#ff5c45"></i><span data-i18n="title.badgePlayers">1–2 PLAYERS</span></span>
+              <span class="pill-badge"><i style="background:#ffd23f"></i><span data-i18n="title.badgeCamera">FOLLOW CAMERA</span></span>
+              <span class="pill-badge"><i style="background:#2ed6a6"></i><span data-i18n="title.badgeCircuits">4 BIG CIRCUITS</span></span>
+            </div>
+          </div>
+        </div>
+
+        <div class="title-controls" aria-label="Controls" data-i18n-aria="title.controlsAria">
+          <div class="ctrl-card">
+            <div class="ctrl-who"><span class="slot-dot" style="--c:#ff5c45"></span><span data-i18n="title.ctrlP1Who">P1 · KEYBOARD</span></div>
+            <div class="ctrl-keys" data-i18n-html="title.ctrlP1KeysHtml">
+              <span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive</span>
+              <span><kbd>SPACE</kbd> handbrake</span>
+              <span><kbd>R</kbd> reset</span>
+            </div>
+          </div>
+          <div class="ctrl-card">
+            <div class="ctrl-who"><span class="slot-dot" style="--c:#1fbdea"></span><span data-i18n="title.ctrlP2Who">P2 · KEYBOARD</span></div>
+            <div class="ctrl-keys" data-i18n-html="title.ctrlP2KeysHtml">
+              <span><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> drive</span>
+              <span><kbd>R SHIFT</kbd> handbrake</span>
+              <span><kbd>R CTRL</kbd> reset</span>
+            </div>
+          </div>
+          <div class="ctrl-card">
+            <div class="ctrl-who"><span class="slot-dot" style="--c:#f6b91f"></span><span data-i18n="title.ctrlPadsWho">GAMEPADS · EITHER SEAT</span></div>
+            <div class="ctrl-keys" data-i18n-html="title.ctrlPadsKeysHtml">
+              <span>stick steer · <kbd>RT</kbd> gas · <kbd>LT</kbd> brake</span>
+              <span><kbd>A</kbd>/<kbd>RB</kbd> handbrake · <kbd>SELECT</kbd> reset</span>
+              <span>any pad takes P1 or P2</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="title-foot">
+          <span data-i18n="title.footLeft">Built for two-driver couch sessions · synthesized sound on · no downloads</span>
+          <span class="title-foot-right" data-i18n="title.footRight">TIP: TAP THE HANDBRAKE, DON'T HOLD IT</span>
+        </div>
+      </section>
+
+      <!-- LOBBY -->
+      <section id="screen-lobby" class="screen screen-lobby hidden" aria-label="Pit lane lobby" data-i18n-aria="lobby.aria">
+        <div class="lobby-wrap">
+          <header class="lobby-head">
+            <div class="lobby-brand">
+              <span class="mini-logo">BOLIDE <b>CLUB</b></span>
+              <span class="lobby-tag" data-i18n="lobby.tag">PIT LANE</span>
+            </div>
+            <div class="lobby-join-hint">
+              <span class="pulse-dot"></span>
+              <span id="lobby-join-hint" data-i18n-html="lobby.joinHintHtml">JOIN: <kbd>SPACE</kbd> P1 keys · <kbd>R SHIFT</kbd> P2 keys · gamepad <kbd>A</kbd> — two seats only</span>
+            </div>
+          </header>
+
+          <section class="track-panel" aria-label="Track selection" data-i18n-aria="lobby.trackAria">
+            <button class="arrow-btn" id="track-prev" type="button" aria-label="Previous track" data-i18n-aria="lobby.prevTrackAria">‹</button>
+            <div class="track-minimap-wrap">
+              <canvas id="lobby-minimap" aria-label="Track minimap" data-i18n-aria="lobby.minimapAria"></canvas>
+              <span class="minimap-tag" id="track-theme-tag">TABLETOP</span>
+            </div>
+            <div class="track-info">
+              <div class="eyebrow" id="track-subtitle">SUNNY TABLETOP · FLOWING &amp; FRIENDLY</div>
+              <h2 id="track-name">Rookie Ring</h2>
+              <p id="track-blurb">Wide, forgiving curves and a long back straight.</p>
+              <div class="track-stats">
+                <span id="track-length">—</span>
+                <span id="track-surface">—</span>
+                <span id="track-difficulty">—</span>
+              </div>
+            </div>
+            <div class="track-side">
+              <div class="track-pips" id="track-pips"></div>
+              <div class="lap-select" aria-label="Lap count" data-i18n-aria="lobby.lapsAria">
+                <span class="mini-label" data-i18n="lobby.laps">LAPS</span>
+                <button class="round-btn" id="laps-minus" type="button" aria-label="Fewer laps" data-i18n-aria="lobby.fewerLapsAria">−</button>
+                <b id="laps-value">2</b>
+                <button class="round-btn" id="laps-plus" type="button" aria-label="More laps" data-i18n-aria="lobby.moreLapsAria">+</button>
+              </div>
+              <div class="mini-label host-key-hint" id="host-key-hint">HOST: Q / E TRACK · Z / X LAPS</div>
+            </div>
+            <button class="arrow-btn" id="track-next" type="button" aria-label="Next track" data-i18n-aria="lobby.nextTrackAria">›</button>
+          </section>
+
+          <section class="player-grid" id="lobby-players" aria-label="Players" data-i18n-aria="lobby.playersAria"></section>
+
+          <footer class="lobby-foot">
+            <div class="lobby-foot-hints">
+              <span data-i18n-html="lobby.footEditHtml"><kbd>A</kbd>/<kbd>SPACE</kbd>/<kbd>ENTER</kbd> edit car</span>
+              <span data-i18n-html="lobby.footReadyHtml"><kbd>START</kbd>/<kbd>ENTER</kbd>/<kbd>R SHIFT</kbd> ready</span>
+              <span data-i18n-html="lobby.footLeaveHtml"><kbd>B</kbd>/<kbd>BACKSPACE</kbd> leave seat</span>
+            </div>
+            <button id="btn-start-race" class="btn btn-primary btn-start-race" type="button" disabled>
+              GET EVERYONE READY
+            </button>
+          </footer>
+        </div>
+      </section>
+
+      <!-- RACE HUD -->
+      <section id="hud" class="hud hidden" aria-label="Race HUD" data-i18n-aria="hud.aria">
+        <div class="hud-race">
+          <div class="hud-track" id="hud-track">ROOKIE RING</div>
+          <div class="hud-laprow">
+            <span class="hud-kicker" data-i18n="hud.lap">LAP</span>
+            <span class="hud-lap" id="hud-lap">1/3</span>
+            <span class="hud-timer" id="hud-time">0:00.00</span>
+          </div>
+          <div class="wrong-way hidden" id="wrong-way" data-i18n="hud.wrongWay">↺ WRONG WAY</div>
+        </div>
+        <div class="hud-racers" id="hud-cards"></div>
+        <div class="hud-minimap" aria-label="Race minimap" data-i18n-aria="hud.minimapAria">
+          <canvas id="hud-minimap"></canvas>
+        </div>
+        <div class="hud-hint" id="hud-hint">
+          <span data-i18n-html="hud.hintResetHtml"><kbd>R</kbd> / <kbd>SELECT</kbd> reset car</span>
+          <span data-i18n-html="hud.hintPauseHtml"><kbd>ESC</kbd> / <kbd>START</kbd> pause</span>
+        </div>
+      </section>
+
+      <div id="countdown" class="countdown hidden" aria-live="polite">3</div>
+      <div id="race-toast" class="race-toast" role="status"></div>
+
+      <!-- RESULTS -->
+      <div id="results-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Race results" data-i18n-aria="results.aria">
+        <div class="results-panel">
+          <div class="eyebrow light" id="results-eyebrow">ROOKIE RING · 3 LAPS</div>
+          <h2 class="results-title" id="results-title">RACE COMPLETE!</h2>
+          <div class="results-table">
+            <div class="results-head-row">
+              <span data-i18n="results.headerPos">POS</span><span data-i18n="results.headerDriver">DRIVER</span><span data-i18n="results.headerTotal">TOTAL TIME</span><span data-i18n="results.headerBest">BEST LAP</span>
+            </div>
+            <div id="results-rows"></div>
+          </div>
+          <div class="overlay-actions" id="results-actions">
+            <button class="btn btn-primary" data-action="rematch" type="button" data-i18n="results.raceAgain">RACE AGAIN</button>
+            <button class="btn btn-secondary" data-action="lobby" type="button" data-i18n="results.pitLane">PIT LANE</button>
+            <button class="btn btn-ghost-light" data-action="title" type="button" data-i18n="results.title">TITLE</button>
+          </div>
+          <div class="overlay-hint" id="results-hint">A / SPACE — rematch · B / ESC — pit lane</div>
+        </div>
+      </div>
+
+      <!-- PAUSE -->
+      <div id="pause-overlay" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Paused" data-i18n-aria="pause.aria">
+        <div class="pause-panel">
+          <div class="pause-main">
+            <div class="eyebrow light" data-i18n="pause.eyebrow">RACE ON HOLD</div>
+            <h2 class="pause-title" data-i18n="pause.title">PAUSED</h2>
+            <p class="pause-note" id="pause-note"></p>
+            <div class="pause-actions" id="pause-actions">
+              <button class="btn btn-primary" data-action="resume" type="button" data-i18n="pause.resume">RESUME</button>
+              <button class="btn btn-secondary" data-action="restart" type="button" data-i18n="pause.restart">RESTART RACE</button>
+              <button class="btn btn-secondary" data-action="settings" type="button" data-i18n="pause.settings">SETTINGS</button>
+              <button class="btn btn-ghost-light" data-action="quit" type="button" data-i18n="pause.quit">QUIT TO PIT LANE</button>
+            </div>
+            <div class="overlay-hint" id="pause-hint" data-i18n="pause.hint">↑ ↓ choose · A / SPACE confirm · B / ESC resume</div>
+          </div>
+          <div class="pause-side">
+            <div class="eyebrow light" data-i18n="pause.cheatEyebrow">CHEAT SHEET</div>
+            <div class="cheat-row"><span class="cheat-who" style="--c:#ff5c45">P1</span><span data-i18n-html="pause.cheatP1Html"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> drive · <kbd>SPACE</kbd> handbrake · <kbd>R</kbd> reset</span></div>
+            <div class="cheat-row"><span class="cheat-who" style="--c:#1fbdea">P2</span><span data-i18n-html="pause.cheatP2Html"><kbd>↑</kbd><kbd>←</kbd><kbd>↓</kbd><kbd>→</kbd> drive · <kbd>R SHIFT</kbd> handbrake · <kbd>R CTRL</kbd> reset</span></div>
+            <div class="cheat-row"><span class="cheat-who" style="--c:#f6b91f">PAD</span><span data-i18n-html="pause.cheatPadHtml">stick steer · <kbd>RT</kbd> gas · <kbd>LT</kbd> brake/reverse · <kbd>A</kbd>/<kbd>RB</kbd> handbrake</span></div>
+            <div class="cheat-tip" data-i18n-html="pause.driftTipHtml">
+              <b>DRIFT 101</b> Tap handbrake while turning in, then counter-steer and stay on the gas.
+              Tarmac grips; dirt slides. Finished cars ghost through traffic.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- GARAGE -->
+      <div id="garage-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Garage" data-i18n-aria="garage.aria">
+        <div class="garage-panel">
+          <header class="garage-head">
+            <div>
+              <div class="eyebrow light" id="garage-eyebrow">P1 · GARAGE</div>
+              <h2 class="garage-title" id="garage-title">Tangerine Hatchback</h2>
+            </div>
+            <div class="garage-head-right">
+              <span class="garage-tag" data-i18n="garage.tag">COSMETIC ONLY · FAIR &amp; SQUARE</span>
+              <button class="icon-btn dark" id="garage-close-btn" type="button" aria-label="Close garage" data-i18n-aria="garage.closeAria">×</button>
+            </div>
+          </header>
+          <div class="garage-body">
+            <nav class="garage-tabs" id="garage-tabs" aria-label="Customization categories" data-i18n-aria="garage.tabsAria"></nav>
+            <div class="garage-preview">
+              <canvas id="garage-preview-canvas" aria-label="Car preview" data-i18n-aria="garage.previewAria"></canvas>
+              <div class="garage-preview-meta">
+                <span class="gp-dot" id="garage-slot-dot"></span>
+                <span id="garage-device">P1 KEYBOARD</span>
+              </div>
+              <div class="garage-compass" aria-hidden="true" data-i18n="garage.topView">TOP VIEW</div>
+            </div>
+            <div class="garage-options-wrap">
+              <div class="garage-tab-desc" id="garage-tab-desc"></div>
+              <div class="garage-options" id="garage-options"></div>
+            </div>
+          </div>
+          <footer class="garage-foot">
+            <div class="garage-hints" id="garage-hints"></div>
+            <div class="garage-foot-actions">
+              <button class="btn btn-secondary btn-small" id="garage-random" type="button" data-i18n="garage.random">RANDOMIZE</button>
+              <button class="btn btn-primary btn-small" id="garage-done" type="button" data-i18n="garage.done">SAVE &amp; CLOSE</button>
+            </div>
+          </footer>
+        </div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div id="settings-modal" class="overlay hidden" role="dialog" aria-modal="true" aria-label="Settings" data-i18n-aria="settings.aria">
+        <div class="settings-panel">
+          <button class="icon-btn dark settings-close" id="settings-close" type="button" aria-label="Close settings" data-i18n-aria="settings.closeAria">×</button>
+          <div class="eyebrow light" data-i18n="settings.eyebrow">MAKE IT YOURS</div>
+          <h2 class="settings-title" data-i18n="settings.title">SETTINGS</h2>
+          <div class="settings-row" data-setting="master">
+            <label for="set-master" data-i18n="settings.master">MASTER VOLUME</label>
+            <input id="set-master" type="range" min="0" max="100" step="1" value="82" />
+            <output id="set-master-out">82%</output>
+          </div>
+          <div class="settings-row" data-setting="music">
+            <label for="set-music" data-i18n="settings.music">MUSIC</label>
+            <input id="set-music" type="range" min="0" max="100" step="1" value="50" />
+            <output id="set-music-out">50%</output>
+          </div>
+          <div class="settings-row" data-setting="sfx">
+            <label for="set-sfx" data-i18n="settings.sfx">ENGINE &amp; EFFECTS</label>
+            <input id="set-sfx" type="range" min="0" max="100" step="1" value="85" />
+            <output id="set-sfx-out">85%</output>
+          </div>
+          <div class="settings-row settings-language" data-setting="language">
+            <span class="settings-label" data-i18n="settings.language">LANGUAGE</span>
+            <div class="settings-segment" role="group" aria-label="Language" data-i18n-aria="settings.languageAria">
+              <button class="seg-btn" type="button" data-locale="en" aria-pressed="false" data-i18n="settings.langEnglish">ENGLISH</button>
+              <button class="seg-btn" type="button" data-locale="fr" aria-pressed="false" data-i18n="settings.langFrench">FRANÇAIS</button>
+            </div>
+          </div>
+          <button class="settings-toggle settings-action-toggle" id="set-fullscreen" data-setting="fullscreen" type="button" role="switch" aria-checked="false">
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            <span class="settings-toggle-text">
+              <b data-i18n="settings.fullscreen">FULLSCREEN</b>
+              <small data-i18n="settings.fullscreenHint">Hide the browser chrome. Press F to toggle it anywhere.</small>
+            </span>
+          </button>
+          <label class="settings-toggle" for="set-shake" data-setting="shake">
+            <input id="set-shake" type="checkbox" checked />
+            <span class="toggle-track"><span class="toggle-thumb"></span></span>
+            <span class="settings-toggle-text">
+              <b data-i18n="settings.shake">SCREEN SHAKE</b>
+              <small data-i18n="settings.shakeHint">Little camera kicks on big bumps and wall taps.</small>
+            </span>
+          </label>
+          <div class="settings-tip" data-i18n="settings.tip">
+            Audio is synthesized live in your browser — engine note, tire squeal, impacts and a tiny synth soundtrack.
+            Settings save automatically on this device.
+          </div>
+          <div class="overlay-hint settings-hint" id="settings-hint" data-i18n="settings.hint">↑ ↓ choose · ← → adjust / toggle · A / SPACE confirm · B / ESC close</div>
+          <div class="settings-actions">
+            <button class="btn btn-primary btn-small" id="settings-done" data-setting="done" type="button" data-i18n="settings.done">DONE</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="debug-panel" class="debug-panel hidden" aria-hidden="true"></div>
+    </div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
