@@ -1,5 +1,5 @@
 import { clamp, lerp, lerpAngle } from '../core/math';
-import { PLAYERS } from '../content/cars';
+import { racerTheme } from '../content/cars';
 import type { RaceSession } from '../sim/race';
 import type { ThemeId } from '../sim/track';
 import { BASE_VIEW_HEIGHT, fullTrackView, type CameraView } from './camera';
@@ -125,7 +125,7 @@ export class Renderer {
     // so names stay readable instead of shrinking with the cars.
     const tagScale = clamp(cam.viewH / BASE_VIEW_HEIGHT, 1, 2.6);
     for (const p of poses) {
-      this.drawRacerTag(ctx, p.x, p.y - 25, p.r.slot, p.r.finished, tagScale);
+      this.drawRacerTag(ctx, p.x, p.y - 25, p.r.name, racerTheme(p.r.slot).color, p.r.finished, tagScale);
     }
 
     if (opts.debug) this.drawDebug(ctx, session, poses);
@@ -207,14 +207,19 @@ export class Renderer {
     ctx: CanvasRenderingContext2D,
     x: number,
     y: number,
-    slot: number,
+    name: string,
+    color: string,
     finished: boolean,
     scale = 1,
   ): void {
-    const player = PLAYERS[slot % PLAYERS.length];
-    const w = 25;
-    const h = 13.5;
+    const font = "800 8px 'Outfit Variable', system-ui, sans-serif";
+    const label = name.toUpperCase();
+    const shown = label.length > 10 ? `${label.slice(0, 9)}…` : label;
     ctx.save();
+    ctx.font = font;
+    const textW = ctx.measureText(shown).width;
+    const w = Math.max(25, textW + 17);
+    const h = 13.5;
     ctx.translate(x, y);
     ctx.scale(scale, scale);
     ctx.globalAlpha = finished ? 0.6 : 0.94;
@@ -222,18 +227,18 @@ export class Renderer {
     ctx.roundRect(-w / 2, -h / 2, w, h, 6.8);
     ctx.fillStyle = 'rgba(12,14,22,0.86)';
     ctx.fill();
-    ctx.strokeStyle = player.color;
+    ctx.strokeStyle = color;
     ctx.lineWidth = 1.3;
     ctx.stroke();
-    ctx.fillStyle = player.color;
+    ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.arc(-6.6, 0.2, 2.1, 0, Math.PI * 2);
+    ctx.arc(-w / 2 + 5.8, 0.2, 2.1, 0, Math.PI * 2);
     ctx.fill();
     ctx.fillStyle = '#fbf6ea';
-    ctx.font = "800 8px 'Outfit Variable', system-ui, sans-serif";
-    ctx.textAlign = 'center';
+    ctx.font = font;
+    ctx.textAlign = 'left';
     ctx.textBaseline = 'middle';
-    ctx.fillText(player.name, 2.4, 0.6);
+    ctx.fillText(shown, -w / 2 + 10, 0.6);
     ctx.restore();
   }
 

@@ -843,6 +843,54 @@ kbd {
   color: var(--ink);
 }
 
+.round-btn:disabled {
+  opacity: 0.32;
+  cursor: default;
+  pointer-events: none;
+}
+
+.side-controls {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+}
+
+.ai-select .mini-label {
+  white-space: nowrap;
+}
+
+.ai-level-btn {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 10px;
+  background: rgba(255, 210, 63, 0.12);
+  border: 1px solid rgba(255, 210, 63, 0.32);
+  color: var(--yellow);
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.ai-level-btn b {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 10.5px;
+  line-height: 1;
+  letter-spacing: 0.04em;
+  color: var(--yellow);
+}
+
+.ai-level-btn:hover {
+  background: rgba(255, 210, 63, 0.22);
+  border-color: rgba(255, 210, 63, 0.55);
+}
+
+.ai-level-btn .mini-label {
+  color: rgba(255, 210, 63, 0.8);
+}
+
 .mini-label {
   font-weight: 800;
   font-size: 9px;
@@ -852,8 +900,9 @@ kbd {
 
 .host-key-hint {
   text-align: right;
-  max-width: 185px;
+  max-width: 250px;
   line-height: 1.5;
+  white-space: pre-line;
 }
 
 .player-grid {
@@ -1000,7 +1049,7 @@ kbd {
 .pc-body {
   flex: 0 0 auto;
   margin-top: 2px;
-  min-height: 44px;
+  min-height: 60px;
 }
 
 .pc-name {
@@ -1008,6 +1057,47 @@ kbd {
   font-size: 15.5px;
   line-height: 1.25;
   color: #fff5df;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pc-name-input {
+  display: block;
+  width: calc(100% + 4px);
+  margin: -2px 0 0 -3px;
+  padding: 1px 3px 2px;
+  border: 1px solid transparent;
+  border-bottom-color: rgba(255, 246, 228, 0.24);
+  border-radius: 6px 6px 4px 4px;
+  background: transparent;
+  color: #fff5df;
+  font-family: inherit;
+  font-weight: 700;
+  font-size: 16px;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  outline: none;
+  cursor: text;
+  transition: border-color 0.12s ease, background 0.12s ease, box-shadow 0.12s ease;
+}
+
+.pc-name-input:hover {
+  border-color: rgba(255, 246, 228, 0.2);
+}
+
+.pc-name-input:focus {
+  border-color: var(--yellow);
+  background: rgba(8, 10, 19, 0.5);
+  box-shadow: 0 0 0 2px rgba(255, 210, 63, 0.18);
+}
+
+.pc-car-name {
+  margin-top: 1px;
+  font-size: 12.5px;
+  line-height: 1.25;
+  color: rgba(255, 245, 223, 0.56);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1232,6 +1322,43 @@ kbd {
   max-width: calc(100vw - 250px);
 }
 
+.hud-racers.is-multi {
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
+  max-width: 250px;
+}
+
+.hud-racers.is-multi .racer-card {
+  min-width: 204px;
+  max-width: 236px;
+  padding: 5px 9px 5px 6px;
+  gap: 6px;
+  border-radius: 11px;
+  border-bottom-width: 2px;
+}
+
+.hud-racers.is-multi .rc-pos {
+  flex-basis: 22px;
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  font-size: 11.5px;
+}
+
+.hud-racers.is-multi .rc-name {
+  font-size: 10.5px;
+}
+
+.hud-racers.is-multi .rc-lap {
+  font-size: 8.5px;
+}
+
+.hud-racers.is-multi .rc-best {
+  margin-top: 1px;
+  font-size: 9.5px;
+}
+
 .racer-card {
   --pc: #ff5c45;
   display: flex;
@@ -1273,13 +1400,35 @@ kbd {
   display: flex;
   align-items: baseline;
   gap: 6px;
+  min-width: 0;
 }
 
 .rc-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-weight: 800;
   font-size: 12px;
   letter-spacing: 0.06em;
   color: #fff5df;
+}
+
+.rc-ai,
+.rr-ai {
+  display: inline-flex;
+  align-items: center;
+  align-self: center;
+  flex: 0 0 auto;
+  height: 14px;
+  padding: 0 4px;
+  border-radius: 4px;
+  background: rgba(255, 246, 228, 0.13);
+  color: rgba(255, 245, 223, 0.72);
+  font-weight: 800;
+  font-size: 7.5px;
+  line-height: 1;
+  letter-spacing: 0.08em;
 }
 
 .rc-lap {
@@ -1440,6 +1589,8 @@ kbd {
 
 .results-panel {
   width: min(830px, 100%);
+  max-height: calc(100vh - 32px);
+  overflow-y: auto;
   padding: 26px 28px 20px;
   border-radius: 26px;
 }
@@ -1512,11 +1663,21 @@ kbd {
 }
 
 .rr-driver b {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
   font-family: var(--font-display);
   font-weight: 400;
   font-size: 13.5px;
   color: #fff5df;
   white-space: nowrap;
+}
+
+.rr-ai {
+  height: 16px;
+  padding: 0 5px;
+  font-size: 8.5px;
 }
 
 .rr-car {
@@ -2419,9 +2580,12 @@ button.settings-toggle {
     padding: 7px 10px 8px !important;
   }
   .pc-body {
-    min-height: 38px;
+    min-height: 52px;
   }
   .pc-name {
+    font-size: 14px;
+  }
+  .pc-name-input {
     font-size: 14px;
   }
   .pc-actions .btn {

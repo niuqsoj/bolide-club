@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_CONFIGS, MAX_PLAYERS, PLAYERS } from '../src/content/cars';
-import { FIXED_DT, RaceSession, type RacerSpec } from '../src/sim/race';
+import {
+  AI_DRIVERS,
+  DEFAULT_CONFIGS,
+  MAX_AI,
+  MAX_PLAYERS,
+  MAX_RACERS,
+  PLAYERS,
+  RACER_THEMES,
+} from '../src/content/cars';
+import { FIXED_DT, RaceSession, type AiLevel, type RacerSpec } from '../src/sim/race';
 import { resetCarBody } from '../src/sim/physics';
 import { TRACKS, getTrack } from '../src/sim/track';
 
@@ -10,6 +18,22 @@ function specs(n: number): RacerSpec[] {
     deviceId: `dev-${i}`,
     config: DEFAULT_CONFIGS[i],
   }));
+}
+
+function mixedSpecs(humans: number, ai: number, level: AiLevel = 'club'): RacerSpec[] {
+  const list = specs(humans);
+  for (let i = 0; i < ai; i++) {
+    const d = AI_DRIVERS[i];
+    list.push({
+      slot: MAX_PLAYERS + i,
+      deviceId: `ai-${i}`,
+      config: d.config,
+      name: d.name,
+      isAI: true,
+      aiLevel: level,
+    });
+  }
+  return list;
 }
 
 describe('autopilot race sanity', () => {
@@ -44,11 +68,15 @@ describe('autopilot race sanity', () => {
 });
 
 describe('race rules', () => {
-  it('caps the roster, default cars and grid at two seats', () => {
+  it('caps human seats at two and supports up to four AI racers on a six-slot grid', () => {
     expect(MAX_PLAYERS).toBe(2);
+    expect(MAX_AI).toBe(4);
+    expect(MAX_RACERS).toBe(6);
     expect(PLAYERS).toHaveLength(2);
     expect(DEFAULT_CONFIGS).toHaveLength(2);
-    for (const track of TRACKS) expect(track.gridSlots).toHaveLength(MAX_PLAYERS);
+    expect(RACER_THEMES).toHaveLength(MAX_RACERS);
+    expect(AI_DRIVERS).toHaveLength(MAX_AI);
+    for (const track of TRACKS) expect(track.gridSlots).toHaveLength(MAX_RACERS);
   });
 
   it('holds cars on the grid during countdown and launches when it hits zero', () => {
@@ -139,6 +167,96 @@ describe('race rules', () => {
     expect(r.ghostTimer).toBeGreaterThan(0.5);
     // Spam protection: a second reset in the same instant is ignored.
     expect(race.resetRacer(0)).toBe(false);
+  });
+});
+
+describe('AI opponents', () => {
+  for (const track of TRACKS) {
+    it(`completes a 2-lap race with four AI opponents on ${track.def.name}`, () => {
+      const race = new RaceSession({ track, laps: 2, racers: mixedSpecs(2, 4, 'club') });
+      race.setAutopilot(0, true);
+      race.setAutopilot(1, true);
+      let steps = 0;
+      const maxSteps = 120 * 200;
+      while (!race.complete && steps < maxSteps) {
+        race.fixedStep(FIXED_DT);
+        steps++;
+      }
+      expect(race.complete).toBe(true);
+      expect(race.racers).toHaveLength(6);
+      const ai = race.racers.filter((r) => r.isAI);
+      expect(ai).toHaveLength(4);
+      expect(ai.every((r) => r.autopilot && r.name.length > 0)).toBe(true);
+      for (const r of race.racers) {
+        expect(r.finished).toBe(true);
+        expect(r.lap).toBe(2);
+        expect(r.lapTimes).toHaveLength(2);
+        expect(r.lapTimes.every((t) => t > 4 && t < 60)).toBe(true);
+        expect(r.nextCp).toBe(1);
+      }
+      const results = race.results();
+      expect(results.map((r) => r.position)).toEqual([1, 2, 3, 4, 5, 6]);
+      expect(results.filter((r) => r.isAI)).toHaveLength(4);
+      expect(results.every((r) => r.name.length > 0)).toBe(true);
+      for (let i = 1; i < results.length; i++) {
+        expect(results[i].finishTime!).toBeGreaterThanOrEqual(results[i - 1].finishTime! - 1e-9);
+      }
+    }, 15000);
+  }
+
+  it('drives AI cars while an idle human stays on the grid', () => {
+    const track = getTrack(0);
+    const race = new RaceSession({ track, laps: 1, racers: mixedSpecs(1, 4, 'club'), countdown: false });
+    const input = { throttle: 0, brake: 0, steer: 0, handbrake: false };
+    for (let i = 0; i < 120 * 10; i++) race.fixedStep(FIXED_DT, [input]);
+    const [human, ...ai] = race.racers;
+    expect(human.isAI).toBe(false);
+    // The idle human may get nudged by traffic, but never drives off on its own.
+    expect(human.progressDistance).toBeLessThan(0.12);
+    expect(ai.every((r) => r.isAI && r.autopilot)).toBe(true);
+    expect(ai.every((r) => r.progressDistance > human.progressDistance + 0.15)).toBe(true);
+    expect(ai.every((r) => r.speed > 30 || r.lap > 0)).toBe(true);
+  });
+
+  it('paces AI cars by level (chill < club < pro)', () => {
+    const distanceAfter = (level: AiLevel) => {
+      const race = new RaceSession({
+        track: getTrack(0),
+        laps: 2,
+        racers: mixedSpecs(1, 1, level),
+        countdown: false,
+      });
+      for (let i = 0; i < 120 * 12; i++) race.fixedStep(FIXED_DT);
+      return race.racers[1].progressDistance;
+    };
+    const chill = distanceAfter('chill');
+    const club = distanceAfter('club');
+    const pro = distanceAfter('pro');
+    expect(club).toBeGreaterThan(chill);
+    expect(pro).toBeGreaterThan(club);
+  });
+
+  it('lets AI cars collide with human cars', () => {
+    const track = getTrack(0);
+    const race = new RaceSession({ track, laps: 1, racers: mixedSpecs(1, 1, 'club'), countdown: false });
+    race.setAutopilot(1, false);
+    const [a, b] = race.racers;
+    expect(b.isAI).toBe(true);
+    const s = track.sampleAtS(180);
+    resetCarBody(a, s.x, s.y, s.angle);
+    resetCarBody(b, s.x - s.tx * 27, s.y - s.ty * 27, s.angle);
+    a.vx = s.tx * 30;
+    a.vy = s.ty * 30;
+    b.vx = s.tx * 160;
+    b.vy = s.ty * 160;
+    let carEvents = 0;
+    const input = { throttle: 0, brake: 0, steer: 0, handbrake: false };
+    for (let i = 0; i < 50; i++) {
+      race.fixedStep(FIXED_DT, [input, input]);
+      carEvents += race.lastEvents.filter((e) => e.type === 'car').length;
+    }
+    expect(carEvents).toBeGreaterThan(0);
+    expect(a.speed).toBeGreaterThan(45);
   });
 });
 

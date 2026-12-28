@@ -30,8 +30,9 @@ feel measurable, then tune with playtest feedback.
    is 100% cosmetic; every car shares the same physics footprint so races stay fair.
 3. **Instant couch play** — title → lobby → garage → ready → countdown → race → results → rematch
    with no account, backend, download or install step beyond opening the built page.
-4. **One shared screen, two seats** — large circuits that no longer fit in one view, a follow camera
-   that pans and zooms to keep both cars visible, and a hard 1–2 player cap.
+4. **One shared screen, two human seats + AI** — large circuits that no longer fit in one view, a
+   follow camera that pans and zooms to keep human cars visible, editable driver names, and up to
+   four AI opponents (Chill / Club / Pro) filling out a six-car grid.
 5. **Legible, characterful presentation** — bright, crisp vector art with four distinct diorama
    themes, strong player-colour coding, skid marks, particles, engine/tire audio and a tiny synth
    soundtrack.
@@ -61,13 +62,16 @@ feel measurable, then tune with playtest feedback.
   panels, strong dark ink, coral/yellow/teal accents, Bungee display type, crisp rounded badge
   overlays. Friendly and toy-like, never realistic or grim.
 - **Session:** roughly 45–75 seconds for a default two-lap race on the big circuits (~22–30 s
-  autopilot laps); 1/2/3/5 laps are available for shorter sprints or longer features. Solo practice works.
+  autopilot laps); 1/2/3/5 laps are available for shorter sprints or longer features. Solo practice
+  works, with or without 0–4 AI opponents (default 0, pace Club).
 - **Cars on screen:** roughly 50–75 px long depending on viewport and shared-camera zoom, readable
-  at 720p–1440p, with floating `P1`–`P2` tags in the player's colour so custom liveries never
-  obscure identity.
-- **Camera:** north-up shared follow camera. Solo follows the car; with two drivers it frames both
-  cars, zooms out only when they separate, and never leaves a driver off-screen. Damped pan/zoom,
-  speed-based lookahead, subtle collision shake disabled in settings. No split-screen, no rotation.
+  at 720p–1440p, with floating name tags in each racer's colour (dynamic width, 10-char ellipsis) so
+  custom liveries and liveried AI never obscure identity.
+- **Camera:** north-up shared follow camera. Solo follows the human car; with two humans it frames
+  both cars, zooms out only when they separate, and never leaves a human driver off-screen. AI
+  opponents are tracked on the minimap and never pull the camera away; only the all-AI title demo
+  frames every car. Damped pan/zoom, speed-based lookahead, subtle collision shake disabled in
+  settings. No split-screen, no rotation.
 
 ## Game design specification
 
@@ -81,40 +85,49 @@ explicit choice) and `F` / a top-right button / the Settings row toggle fullscre
 
 Title:
 - Big stacked `BOLIDE` / `CLUB` logo, tagline "Tiny cars. Big drifts.", blurb, START ENGINE button,
-  control cards for P1/P2/gamepads, badges ("1–2 PLAYERS", "FOLLOW CAMERA", "4 BIG CIRCUITS"), synth music.
-- Behind the title overlay, two autopilot cars race Rookie Ring on loop (2-lap demo race, resets
-  after a short cool-down) with the follow camera active. Inviting a friend starts the lobby with
-  the inviting device in seat 1.
+  control cards for P1/P2/gamepads, badges ("1–2 PLAYERS + AI", "FOLLOW CAMERA", "4 BIG CIRCUITS"), synth music.
+- Behind the title overlay, a **six-car AI demo pack** (two cover cars + all four AI drivers) races
+  Rookie Ring on loop (2-lap demo race, resets after a short cool-down) with the follow camera
+  framing the whole pack. Inviting a friend starts the lobby with the inviting device in seat 1.
 
 Lobby (Pit Lane):
-- Two seat cards (P1 coral, P2 cyan). Open seats show a join prompt; joined cards show a live car
-  preview, car name, device label, host/ready chips, Edit Car and Ready buttons. A gamepad can fill
-  either open seat; third devices are rejected.
+- Two human seat cards (P1 coral, P2 cyan). Open seats show a join prompt; joined cards show a live
+  car preview, an inline editable **driver name** (default `P1`/`P2`, max 12 chars, saved on
+  Enter/blur, Esc reverts), car name, device label, host/ready chips, Edit Car and Ready buttons. A
+  gamepad can fill either open seat; third devices are rejected.
 - Track selector with minimap, name, blurb, lap length, surface type, difficulty stars, four track
-  pips, lap stepper (1/2/3/5, default 2) and host key hint.
+  pips, lap stepper (1/2/3/5, default 2), **AI opponents stepper (0–4, default 0)**, a **PACE**
+  chip (Chill / Club / Pro, shown when AI > 0) and host key hint.
 - Dynamic join hint lists only devices that haven't joined yet; full seat count shows
   "BOTH SEATS FILLED — GET READY TO RACE!".
-- Host = lowest occupied seat. Changing track/laps un-readies the host. Everyone ready → pulsing
-  START RACE! button; host confirms again to launch.
+- Host = lowest occupied seat. Changing track, laps, AI count or AI pace un-readies the host.
+  Everyone ready → pulsing START RACE! button; host confirms again to launch.
 - Leaving as the last player returns to Title. Joined gamepads that disconnect are removed from the lobby.
 
 Race:
-- Staggered front-row start grid (two slots) just past the line. 3-second `3… 2… 1… GO!` countdown
-  with synthesized beeps. Cars are locked (but can rev and turn their front wheels) until GO.
-- 1–2 human racers; no AI opponents needed. Eight ordered gates (every 12.5% of the lap, finish at
-  the line). Gates only count in order, forward and inside the track width. Cutting or reversing
-  cannot count a lap.
+- Staggered 2-wide, 3-row start grid (six slots: humans front row, AI rows behind) just past the
+  line. 3-second `3… 2… 1… GO!` countdown with synthesized beeps. Cars are locked (but can rev and
+  turn their front wheels) until GO.
+- 1–2 human racers plus 0–4 AI opponents (SUNNY gold buggy, PLUM violet pickup, MINT mint van,
+  BERRY bubblegum hatchback; Chill/Club/Pro pace). Eight ordered gates (every 12.5% of the lap,
+  finish at the line). Gates only count in order, forward and inside the track width. Cutting or
+  reversing cannot count a lap.
 - HUD: top-left race tile (track + theme, leader lap, elapsed time, `↺ WRONG WAY` badge); top-right
-  one compact card per racer (position, name, lap or FINISH, best lap); bottom-right minimap with
-  car dots and the camera viewport; bottom control hint.
-- Wrong-way warning triggers after roughly 0.85–1 s of actually moving against track direction.
+  one compact card per racer (position, driver name, `AI`/`IA` chip, lap or FINISH, best lap;
+  stacked compactly as a leaderboard with 3+ racers); bottom-right minimap with every car dot and
+  the camera viewport; bottom control hint.
+- Wrong-way warning triggers after roughly 0.85–1 s of a **human** actually moving against track
+  direction.
 - Stuck cars can reset to the centre line at their current track position (brief ghost, 0.9 s,
-  0.35 s spam guard) without gaining checkpoints.
+  0.35 s spam guard) without gaining checkpoints. AI cars reverse out after 0.65 s and get a
+  centre-line failsafe reset after 2.2 s stalled (same ghost, `nextCp` preserved).
 - Finished cars become translucent ghosts, drive slowly on autopilot and don't collide with
-  unfinished cars. Lap times and best lap are recorded. A finish toast/fanfare/confetti fires.
-- When all cars finish, wait ~1.5 s for the cool-down, then show Results: title (name WINS! or RACE
-  COMPLETE! for solo), rows sorted by position with total time and best lap. Actions: Race Again
-  (same setup), Pit Lane (ready flags cleared), Title.
+  unfinished cars. Lap times and best lap are recorded. Human finishes fire a toast/fanfare;
+  confetti fires for every finisher; AI laps/finishes stay silent in the mixer/toasts.
+- When all cars finish (humans and AI), wait ~1.5 s for the cool-down, then show Results: title
+  (winner's name WINS! or RACE COMPLETE! for solo), rows sorted by position with total time and best
+  lap (+ AI chips). Actions: Race Again (same setup incl. names/AI count/pace), Pit Lane (ready
+  flags cleared), Title.
 
 ### Controls (exact default bindings)
 
@@ -133,15 +146,17 @@ Race:
 | Garage options / tabs | `A`/`D`, `W`/`S` | `←`/`→`, `↑`/`↓` | stick/D-pad, Up/Down or `LB`/`RB` |
 | Randomize car | `R` | `.` | `Y` (3) |
 | Save & close garage | `Backspace` or `Esc` | `Backspace` or `Esc` | `B` (1) |
-| Host track / laps | `Q`/`E`, `Z`/`X` | same global keys | `LB`/`RB`, `Y` |
+| Host track / laps / AI | `Q`/`E` track, `Z`/`X` laps, `C`/`V` AI count (0–4), `R` AI pace | same global keys | `LB`/`RB` track, `Y` laps, D-pad ←/→ AI count, ↑/↓ pace |
+| Edit driver name (lobby) | click seat-card name, type, `Enter`/blur saves, `Esc` reverts | click seat-card name | mouse/touch |
 | Mute anywhere | `M` | `M` | — |
 | Fullscreen anywhere | `F` | `F` | — |
 | Settings nav | `↑`/`↓` choose, `←`/`→` adjust/toggle, `Space` confirm | arrows + `Enter` | stick/D-pad, `A`, `B` (+ `F` key for fullscreen) |
 
 Rules to respect:
-- Devices are `kb1`, `kb2`, `pad0`…`pad3` (pads are polled, but there are only two seats). Players
-  join by pressing any unseated device; a seat owns that device until it leaves in the lobby. Once
-  both seats are filled, further devices cannot join.
+- Devices are `kb1`, `kb2`, `pad0`…`pad3` (pads are polled, but there are only two human seats;
+  AI opponents use synthetic `ai-0`…`ai-3` entries). Players join by pressing any unseated device;
+  a seat owns that device until it leaves in the lobby. Once both seats are filled, further devices
+  cannot join. Text inputs (driver name) must stop game input while focused and escape/revert cleanly.
 - Register action edges from keydown/keyup state each frame; a quick tap that begins and ends
   between two frames must still fire one action.
 - No keyboard-binding conflicts: `Enter` opens the garage for P2 keys but is also P1's lobby
@@ -154,11 +169,13 @@ Rules to respect:
 
 All options are cosmetic, always available, and preview live on a large top-view car inside a
 glowing turntable canvas. Changes save immediately; `localStorage` key `bolide-club-save-v1` holds
-`{ configs: CarConfig[2], audio: {master,music,sfx,muted}, shake, locale }`. Every config field is a
-clamped index, sanitized on load; missing/invalid `locale` falls back to the browser language and
-configs beyond two seats truncate to seats 1–2. Only this save key is read (no migration from other
-keys). Every catalog item has a stable `id`; display names and blurbs come from the i18n catalogs
-(the English lists below are the canonical source).
+`{ configs: CarConfig[2], names: [string, string], audio: {master,music,sfx,muted}, shake, locale }`.
+Every config field is a clamped index, sanitized on load; seat names are sanitized (trim, collapse
+whitespace, strip control chars, max 12 code points, `P1`/`P2` fallback) and escaped on render;
+missing/invalid `locale` falls back to the browser language and configs beyond two seats truncate to
+seats 1–2. AI count/pace are lobby settings, not saved. Only this save key is read (no migration
+from other keys). Every catalog item has a stable `id`; display names and blurbs come from the i18n
+catalogs (the English lists below are the canonical source).
 
 | Tab | Options |
 | --- | --- |
@@ -175,7 +192,15 @@ Default configs (index order `body,paint,accent,decal,spoiler,roof,wheels,rim`):
 - P1: Hatchback, Tangerine, Cream, Twin Stripes, Ducktail, none, Turbofan, Cream → `{0,0,0,1,1,0,2,0}`
 - P2: Coupe, Cyan, Cream, Side Flashes, Rally Wing, none, Five Spoke, Gold → `{1,5,0,5,2,0,1,1}`
 
-Only two seats exist. All other garage catalogs still include every option.
+Only two human seats exist. AI opponents have fixed cosmetic liveries (gold Dune Buggy, violet
+Pickup, mint Tiny Van, bubblegum Hatchback) and share the same physics footprint. All garage
+catalogs still include every option.
+
+AI roster:
+- SUNNY (gold `#ffd23f`): Dune Buggy, Sunburst, Ink, Number Roundel, no spoiler, Rally Lights, Rally wheels, black rims.
+- PLUM (violet `#b58cff`): Pickup, Violet, Gold, Offset Stripe, Ducktail, Roof Box, Street wheels, gold rims.
+- MINT (mint `#2ed6a6`): Tiny Van, Mint, Navy, Bumble Bands, no spoiler, Surfboard, Classic wheels, cream rims.
+- BERRY (pink `#ff7eb6`): Hatchback, Bubblegum, Ink, Checker Roof, Big Wing, Antenna, Five Spoke wheels, white rims.
 
 Car preview should draw a crisp, readable vector car at large scale (≈250 px long): body gradient,
 glass, roof sheen, decals under glass, lights, mirrors, spoilers, roof extras, tire styles and rim
@@ -216,8 +241,9 @@ Geometry constraints (enforced by tests):
   offsetting a constant-radius arc cannot fold. Changing Catmull-Rom control points near a tight
   bay easily creates folded cusps — check with the curvature test and screenshots.
 - Walls, curbs, edge lines and checkpoints all derive from the same samples. Surface tags are
-  per-sample arrays. There are 8 ordered gates every 12.5% of the lap. Grid slots are the two
-  staggered front-row spots at 60/53 px, lateral ±19 px.
+  per-sample arrays. There are 8 ordered gates every 12.5% of the lap. Grid slots are a staggered
+  2-wide, 3-row grid of six slots at 110/104, 62/56 and 14/8 px, lateral ±19 px, all ahead of the
+  line with 48 px same-lane spacing and ≥ 36 px pairwise separation.
 - Tracks must leave backdrop margin inside their own world (minX > 120, maxX < worldW − 120,
   minY > 80, maxY < worldH − 120) and span at least 1450×850 px (worlds ≥ 2300×1400).
 - Props are decorative and must not overlap the road; verify visually.
@@ -309,15 +335,17 @@ numbers; state what was measured and what still needs ears/thumbs.
 
 - Canvas 2D; DPR capped at 2. The follow camera maps `viewH` (default 600 world units) to canvas
   height. `FollowCamera` is pure math in `src/render/camera.ts`: lookahead up to 108 px along
-  velocity, midpoint framing of all unfinished racers (all racers once everyone finishes), fit
-  bounds + 80/64 px padding, zoom clamped so the view never leaves the world, damped pan (λ 7.5)
-  and asymmetric zoom (out λ 11, in λ 4.2), snap on a new session, no movement at dt=0. Camera shake
-  is applied after smoothing. Handles 4:3, 16:9 and ultrawide.
+  velocity, midpoint framing of all unfinished **human** racers (all humans once everyone finishes;
+  all racers only in AI-only sessions like the title demo), fit bounds + 80/64 px padding, zoom
+  clamped so the view never leaves the world, damped pan (λ 7.5) and asymmetric zoom (out λ 11, in
+  λ 4.2), snap on a new session, no movement at dt=0. Camera shake is applied after smoothing.
+  Handles 4:3, 16:9 and ultrawide.
 - Scene tiles are 768 world px rendered at 2× and cached lazily for the active track; the renderer
   draws the tiles overlapping the camera rectangle (plus shake room). Skid marks persist on a
   world-sized offscreen canvas at 1.5× cleared at race/attract reset. Cars, headlights, particles
-  and tags draw each frame above it; tags counter-scale up to 2.6× when the camera zooms out so P1/P2
-  stay legible. Screen-space vignette/night falloff draws after the world.
+  and tags draw each frame above it; tags measure each driver name (10-char ellipsis) and
+  counter-scale up to 2.6× when the camera zooms out so names stay legible. Screen-space
+  vignette/night falloff draws after the world.
 - Cars must read from above at ~40 px: clear shadow, wheels (front steer visually), colored body with
   gradient/outline/highlight, dark glass with sheen, decals clipped to shell, lamps, mirrors, optional
   spoiler/roof extras. Number roundel uses the seat number and contrast-aware text colour.
@@ -332,27 +360,34 @@ numbers; state what was measured and what still needs ears/thumbs.
   - Camera shake cap ~10 world px, exponential decay; disabled by settings. No shake in title attract.
   - Night theme: additive headlight cones/pools in front of every car and red tail glows; neon curb
     strokes glow (pre-rendered shadowBlur on static scene).
-  - Floating tags: dark pill with player-colour border, colour dot and `P1`–`P2`, ~25×13.5 world
-    units at base zoom (counter-scaled on zoom-out), fade when finished.
+  - Floating tags: dark pill with racer-colour border, colour dot and driver name (dynamic width,
+    min 25×13.5 world units at base zoom, 10-char ellipsis; counter-scaled on zoom-out), fade when
+    finished.
 - HUD/cards: dark translucent glass panels, strong tabular numbers, coral/yellow/teal accents;
   never obscure the cars at the screen centre (race tile top-left, racer cards top-right, minimap
-  bottom-right, hint bottom-center, tags above cars). The race minimap shows the full circuit, two
-  racer dots and a subtle camera viewport rectangle; it auto-scales from `track.bounds`.
+  bottom-right, hint bottom-center, tags above cars). With 3–6 racers the top-right cards stack as
+  a compact vertical leaderboard (~204–236 px wide, 22 px position chips, `AI`/`IA` chip). The race
+  minimap shows the full circuit, one dot per racer (six distinct theme colours) and a subtle camera
+  viewport rectangle; it auto-scales from `track.bounds`.
 - All four themes must be screenshot-checked. Watch specifically for folded inner-offset cusps
   (white/neon bow-ties on inside walls), props overlapping the road, unreadable selected/hover
   states, clipped card text and title overlap at 1024×768, 1280×720 and 1440×900.
 
 ### UI screens
 
-- **Title**: left-gradient over the live demo race, stacked `BOLIDE`/`CLUB` logo (Bungee, cream +
-  coral, ink stroke, yellow hard shadow), kicker, blurb, chunky coral primary button (`START ENGINE` / `DÉMARRER`) with
-  keyboard/gamepad hint, three badges, three compact control cards (P1, P2, pad), footer tips.
-  Top-right round mute, fullscreen and sliders/settings buttons (localized aria labels/tooltips;
-  enough right clearance for all three, including the French copy).
+- **Title**: left-gradient over the live six-car AI demo pack, stacked `BOLIDE`/`CLUB` logo (Bungee,
+  cream + coral, ink stroke, yellow hard shadow), kicker, blurb, chunky coral primary button
+  (`START ENGINE` / `DÉMARRER`) with keyboard/gamepad hint, three badges ("1–2 PLAYERS + AI", follow
+  camera, 4 big circuits), three compact control cards (P1, P2, pad), footer tips. Top-right round
+  mute, fullscreen and sliders/settings buttons (localized aria labels/tooltips; enough right
+  clearance for all three, including the French copy).
 - **Lobby**: compact header with mini logo + localized PIT LANE/STAND chip, dynamic join hint; track
-  panel (arrows, minimap canvas with theme chip, eyebrow/title/blurb/stats, pips, lap stepper, host
-  hint); two-column seat card grid (max-width 1180 px); footer hint list + pulsing start button.
-  Empty seats use dashed cards. Ready cards get tinted glow/inset accent.
+  panel (arrows, minimap canvas with theme chip, eyebrow/title/blurb/stats, pips, lap stepper, AI
+  opponents stepper `#ai-plus`/`#ai-minus`/`#ai-count`, clickable PACE chip `#ai-level` shown when AI
+  > 0, two-line host hint); two-column seat card grid (max-width 1180 px); footer hint list +
+  pulsing start button. Joined cards have an inline `.pc-name-input` (uppercase display, dashed
+  underline, yellow focus outline, maxlength 12) above the car name; empty seats use dashed cards;
+  ready cards get tinted glow/inset accent.
 - **Garage modal**: three-column layout (vertical tabs with numbered labels + colour dot, large
   preview canvas + player/device meta, description line + option grid with swatch/index, name,
   blurb, check mark) and footer hints + Randomize + Save & Close.
@@ -363,9 +398,11 @@ numbers; state what was measured and what still needs ears/thumbs.
   Settings, Quit to Pit Lane); controls cheat sheet and drift tips on right. Focused action gets
   yellow outline; keyboard/gamepad navigation works. Live language switches re-translate the
   overlay and any disconnect note.
-- **Results**: localized eyebrow (`track · N laps · solo suffix`), large localized WINS!/RACE
-  COMPLETE! title with coral shadow, table header + rows (pos, driver+car, total, best; `1er`/`2e`
-  in French), three actions, control hint. Winner row highlighted.
+- **Results**: localized eyebrow (`track · N laps · solo suffix` only when a single racer),
+  large localized WINS!/RACE COMPLETE! title with the winner's uppercase driver name and coral
+  shadow, table header + rows (pos, driver+`AI`/`IA` chip+car, total, best; `1er`/`2e` in French;
+  up to 6 rows with panel scroll fallback), three actions, control hint. Winner row highlighted using
+  the racer theme colour.
 - **Settings**: dark modal with sliders (Master, Music, Engine & Effects), a segmented Language row
   (`ENGLISH` / `FRANÇAIS`), an animated Fullscreen switch (hidden when unsupported, `role="switch"`),
   an animated screen-shake toggle, explanatory tip, control hint, Done button, close X. Scrolling
@@ -374,9 +411,14 @@ numbers; state what was measured and what still needs ears/thumbs.
 - **Localization**: English source catalog + `Catalog`-typed French catalog in `src/i18n/`; static
   markup uses `data-i18n*` hooks, dynamic rendering uses `t()`/helpers. First launch uses browser
   language (French → French, otherwise English); explicit Settings choice persists under `locale`.
-  Track/car/part names and blurbs, theme/surface labels, HUD, toasts, results, pause, garage and
-  settings are localized; simulation/internal names, canonical `info()` data, the `?debug` tuning
-  panel and decorative in-world prop lettering stay English.
+  Track/car/part names and blurbs, theme/surface labels, HUD, toasts, results, pause, garage, AI
+  pace labels (`ai.level.*`), `AI`/`IA` tags and settings are localized; user-entered driver names
+  and AI names are not translated; simulation/internal names, canonical `info()` data, the `?debug`
+  tuning panel and decorative in-world prop lettering stay English.
+- **Player names + AI in UI**: names are user data, so escape them with `escapeHtml` before any HTML
+  template (or set via `textContent`); keep focus/typing isolated from `InputManager` and stop
+  Enter/Escape propagation in the input handler. AI count changes and pace cycling un-ready the
+  host; the pace chip is hidden at 0 AI.
 - **Fullscreen**: top-right expand/exit button (hidden during active racing via `.top-tools`),
   Settings Fullscreen row, and global `F` (direct keydown, ignores modifiers/repeat/text inputs).
   UI state always derives from `fullscreenchange`/`document.fullscreenElement`; rejected requests
@@ -396,10 +438,10 @@ inputs never swallow driving keys.
   `masterGain → destination`; `musicGain → musicDuck → masterGain`;
   `sfxGain → masterGain`; `oneShotBus → sfxGain`. Buses distributed to engine voices and one-shots.
 - Engine voice per racer: 3 oscillators (sawtooth fundamental, square at 0.5×, triangle at 2×,
-  low-pass filter), gain low enough that two engines plus squeal don't clip; fake 3-speed gearbox
-  based on normalized speed so pitch drops at 1/3 and 2/3 speed; countdown revving rises with
-  throttle while stationary; small per-seat pitch character; stereo pan relative to the camera view
-  (engines and impacts); finished cars quieter.
+  low-pass filter), gain low enough that a six-car pack plus squeal doesn't clip (AI voices are mixed
+  at 0.52×); fake 3-speed gearbox based on normalized speed so pitch drops at 1/3 and 2/3 speed;
+  countdown revving rises with throttle while stationary; small per-seat pitch character (6
+  characters); stereo pan relative to the camera view (engines and impacts); finished cars quieter.
 - Noise voice per racer from a shared 2 s white-noise buffer: band-pass 900–1900 Hz for tire squeal
   driven by skid strength, low-pass ~360 Hz for dirt rumble driven by rough × speed. Both through
   the same panner, faded to zero when inactive.
@@ -425,12 +467,13 @@ src/
   main.ts            fonts/CSS imports, App boot, visible error fallback
   app.ts             App state machine, DOM refs, screens/overlay rendering, main loop, input routing, saves, locale/fullscreen control, test API
   styles.css         design tokens + all UI/layout/responsive CSS
-  content/cars.ts    catalogs (each item has a stable id), defaults, config sanitize/randomize helpers
+  content/cars.ts    catalogs (stable ids), PLAYERS + AI_DRIVERS + RACER_THEMES/racerTheme, defaults, config/name sanitizers
   i18n/{index,en,fr,dom,content}.ts
   core/{math,input,audio}.ts
   sim/{physics,collision,track,race}.ts
   render/{camera,carArt,scene,effects,renderer}.ts
-tests/{tracks,camera,physics,race,i18n}.test.ts
+docs/screenshots/    optimized WebP screenshots embedded in README.md
+tests/{tracks,camera,physics,race,i18n,content}.test.ts
 ```
 
 Important contracts:
@@ -441,17 +484,24 @@ Important contracts:
   sampleAtU(), sampleAtS(), surfaceAtU() }`. `nearest()` refines the closest sample against adjacent
   segments and returns continuous index/u/s, side offset, point, tangent and right normal.
   Checkpoints = finish at u=0 + 7 gates every 12.5% (8 total); laps cycle `nextCp` modulo the gate
-  count. Grid slots = 2 front-row spots.
-- **Race:** `new RaceSession({track, laps, racers, countdown?, demo?})`. `fixedStep(dt, inputs[])`
-  handles countdown lock, input mapping (autopilot for finished/demo cars), car steps, walls, car-car
-  collisions, gate/lap/finish logic, wrong-way, finish delay and standings. Exposes `racers`,
-  `phase`, `countdown`, `time`, `goFlash`, `finishDelay`, `lastEvents`, `resetRacer`,
-  `setAutopilot`, `updateStandings`, `sortedRacers`, `results`, `leaderLap`, `complete`.
+  count. Grid slots = 6 staggered spots (two per row, three rows, all ahead of the line).
+- **Race:** `new RaceSession({track, laps, racers, countdown?, demo?})` with `RacerSpec { slot,
+  deviceId, config, name?, isAI?, aiLevel? }`. `fixedStep(dt, inputs[])` handles countdown lock,
+  input mapping (human inputs; autopilot/AI driver for AI, demo and finished cars), car steps, walls,
+  car-car collisions, gate/lap/finish logic, wrong-way, finish delay and standings. AI uses `AI_PACE`
+  (`chill` 188 px/s & 0.52 corner, `club` 218 & 0.60, `pro` 244 & 0.68, per-driver variation),
+  lane weave, look-ahead avoidance, 0.65 s reverse recovery and a 2.2 s centre-line failsafe reset
+  preserving `nextCp`. `Racer` carries `name`, `isAI`, `aiLevel`, `aiCorner`; `RaceResultRow` carries
+  `name`/`isAI`. Exposes `racers`, `phase`, `countdown`, `time`, `goFlash`, `finishDelay`,
+  `lastEvents`, `resetRacer`, `setAutopilot`, `updateStandings`, `sortedRacers`, `results`,
+  `leaderLap`, `complete`. Race completion waits for every racer.
 - **Camera:** `FollowCamera` in `src/render/camera.ts` is updated once per live frame by `App`
   (`updateCamera`, after mode updates and before audio/render) using interpolated racer poses and
-  renderer aspect. `renderer.renderRace/renderAttract` only consume a `CameraView`. The lobby,
-  pause, settings and results pass `dt=0`/skip updates so the view freezes; a new session resets it.
-  The camera never belongs in `src/sim/*`. Race HUD minimap and engine/impact pan read the same view.
+  renderer aspect. `raceCameraPoints` frames humans only when any exist, falling back to all racers
+  for AI-only sessions (title demo). `renderer.renderRace/renderAttract` only consume a `CameraView`.
+  The lobby, pause, settings and results pass `dt=0`/skip updates so the view freezes; a new session
+  resets it. The camera never belongs in `src/sim/*`. Race HUD minimap and engine/impact pan read
+  the same view.
 - **Effects:** `RaceEffects` is owned by the renderer. Call `effects.step(session, session.lastEvents)`
   once per fixed simulation step (including countdown) after `race.fixedStep`. It auto-resets when
   the session object changes and resizes its skid layer to the session's world. Renderer then draws
@@ -464,9 +514,10 @@ Important contracts:
 - **Input:** `InputManager.poll()` once per frame; snapshot has held + pressed records, steer,
   throttle, brake, handbrake, anyPressed. Handle taps between frames via a just-down key set. Clear
   pressed edges when a mode/modal transition should not leak input. Clear at frame end.
-- **Persistence:** sanitize every loaded config field and `locale`; save on each garage
-  change/close, slider change, language change and toggle. All storage access wrapped in try/catch.
-  Fullscreen is never saved. Missing `locale` uses browser detection; other save keys are ignored.
+- **Persistence:** sanitize every loaded config field, seat name (`sanitizePlayerName`) and `locale`;
+  save on each garage change/close, name commit, slider change, language change and toggle. All
+  storage access wrapped in try/catch. Fullscreen and lobby AI count/pace are never saved. Missing
+  `locale` uses browser detection; other save keys are ignored.
 - **i18n:** all user-facing strings live in typed `en`/`fr` catalogs (add both keys; French is
   `Catalog`-typed). Static markup uses `data-i18n`/`data-i18n-html`/`data-i18n-aria`/
   `data-i18n-title`/`data-i18n-content`; dynamic rendering uses `t()` or `src/i18n/content.ts`.
@@ -483,12 +534,14 @@ Important contracts:
   environment and a single non-cancelling pages concurrency group.
 - **Test API:** expose `window.__bolideClub` with `info()` (tracks/dimensions, canonical names),
   `state()` (mode, camera `{x,y,viewH,viewW}` for the live race, `locale`, `fullscreen`,
-  `fullscreenSupported`, players/configs (2 seats max), track/laps, audio state, race snapshot with
+  `fullscreenSupported`, `names`, `aiCount`, `aiLevel`, players/configs (2 seats max, each with
+  `name`), track/laps, audio state, race snapshot with `slot/deviceId/name/isAI/aiLevel` and
   positions/lap/gate/slip/velocity), `perf()` (fps, frameMs, p95FrameMs, sample count, dpr, canvas
-  size, simTick), `quickRace({track, laps, slots, skipCountdown})` (slots clamped to 0–1, devices
-  `kb1`/`kb2`), `autopilot(on)`, `openGarage(slot)`, `closeGarage()`, `exitToTitle()`. Keep it
-  side-effect-free unless explicitly calling an action; it is how browser verification drives
-  specific states without pixel-hunting.
+  size, simTick), `quickRace({track, laps, slots, skipCountdown, ai, aiLevel, names})` (slots clamped
+  to 0–1, devices `kb1`/`kb2`, `ai` 0–4, `aiLevel` `chill|club|pro`, in-memory name overrides),
+  `autopilot(on)`, `openGarage(slot)`, `closeGarage()`, `exitToTitle()`. Keep it side-effect-free
+  unless explicitly calling an action; it is how browser verification drives specific states
+  without pixel-hunting.
 - **No binary assets:** favicon inline SVG data URI; fonts via Fontsource; art and audio procedural.
 
 ## Testing and verification requirements
@@ -496,28 +549,36 @@ Important contracts:
 Automated tests (Vitest, Node env, `tests/**/*.test.ts`):
 
 - **Track geometry tests** for every track: closed boundaries non-self-intersecting, world at least
-  2300×1400 with backdrop margins and footprint at least 1450×850, 2 grid slots on road, 8 ordered
-  gates & big-world length/sample bounds, min curvature radius > halfWidth + 6, 12+ props present,
-  dirt fraction only on Dusty Drawers.
+  2300×1400 with backdrop margins and footprint at least 1450×850, 6 non-overlapping ordered grid
+  slots on road ahead of the line, 8 ordered gates & big-world length/sample bounds, min curvature
+  radius > halfWidth + 6, 12+ props present, dirt fraction only on Dusty Drawers.
 - **Camera tests (`tests/camera.test.ts`)**: solo follow around the lap, shared framing of two cars
   with zoom-out and regrouping zoom-in, damped (not instantaneous) zoom, frame-rate independence,
-  lookahead scaling/cap, unfinished-racer focus after a finish, world & racer containment for every
-  track at 4:3/16:9/21:9, snap vs. frozen dt=0 frames, projection and camera-relative pan.
+  lookahead scaling/cap, unfinished-racer focus after a finish, human-only framing when AI opponents
+  are present vs all-car AI-only framing, world & racer containment for every track at
+  4:3/16:9/21:9, snap vs. frozen dt=0 frames, projection and camera-relative pan.
 - **Physics tests**: straight-line acceleration/stability/top-speed range; coasting & stopping;
   braking→reverse→throttle out; reverse cap; right-turn direction/planted slip/recovery; left/right
   symmetry; tighter low-speed turning & wheel angle; 5 handbrake tests (real slide/skid/momentum,
   extra rotation vs. baseline, recovery, straight-line clean brake, simultaneous flick); dirt vs
   tarmac; determinism; 45 s random-input NaN/runaway guard.
-- **Race tests**: full 2-lap two-car autopilot race on each track produces finish, lap times,
-  ordered unique results and no skipped checkpoints; roster/defaults/2 grid slots capped at two;
-  countdown lock/rev/launch; finish-line cut rejected; wrong-way
-  based on velocity and drains when driving forward; reset to centreline preserves next checkpoint,
-  adds ghost, blocks spam; 24 s chaotic human driving on Study Hall emits wall events and body centre
-  stays inside barriers; rear-end collision emits car event, transfers momentum, separates cars.
+- **Race tests**: full 2-lap two-car demo races on each track; 1-lap six-car (2 humans + 4 AI)
+  races complete on all four tracks with ordered unique results, names/AI flags and no skipped
+  checkpoints; AI drives while a human idles; AI pace ordering chill < club < pro; AI collides with
+  humans; roster/defaults/6 grid slots capped at 2 humans + 4 AI; countdown lock/rev/launch;
+  finish-line cut rejected; wrong-way based on velocity and drains when driving forward; reset to
+  centreline preserves next checkpoint, adds ghost, blocks spam; 24 s chaotic human driving on Study
+  Hall emits wall events and body centre stays inside barriers; rear-end collision emits car event,
+  transfers momentum, separates cars. The four 6-car races use a 15 s test timeout (Node sim ~5 s
+  each).
 - **Localization tests (`tests/i18n.test.ts`)**: English/French catalogs have identical non-empty
   keys; every `data-i18n*` key in `index.html` exists in both; interpolation/fallback; locale
   normalisation and browser-preference detection; every car item, tab, track, theme and ordinal has
   localized copy in both locales; static DOM walker applies all attribute kinds.
+- **Content tests (`tests/content.test.ts`)**: player-name trim/collapse/control-char stripping,
+  12-code-point cap, accent preservation, empty/non-string fallback; HTML escaping (`& < > " '`);
+  four valid distinct AI drivers with in-range liveries; six unique racer themes. Total: **82 tests
+  across 6 files**.
 - Run `npm test` and `npm run build` before handoff. Do not weaken tests to make a regression pass;
   fix the sim or update the spec deliberately.
 
@@ -528,18 +589,22 @@ for preflight and command details):
    `http://localhost:5199/` and verify `window.__bolideClub.info().title === 'Bolide Club'`, the localized
    document title, and `state().locale === document.documentElement.lang`. Repeat the identity/race
    check against `npm run serve` on `http://localhost:5205/` before stopping only servers you started.
-2. Desktop sizes: 1024×768, 1280×720, 1440×900-class (latest pass: 1446×906 window / 1448×907 CSS
-   viewport, plus 1024×768 window / 1024×770 CSS, DPR 1.25). Capture title, lobby (1 and 2 players,
-   full-seat rejection), garage (different tabs), race HUD and minimap, all four themes,
-   shared-camera zoom-out, pause, settings, results in **both French and English** and check long
-   French labels, join hints, settings panel height, accented Bungee capitals and top-right tool
-   clearance.
-3. Exercise fresh-load flow with real input events: Space → lobby, ShiftRight joins P2, third device
-   rejected, gamepad fills seat 2 alongside kb1, Space opens garage, R randomizes, Backspace closes,
-   Enter/ShiftRight ready, Enter starts, W/ArrowUp both move, steering + handbrake yields slip, reset,
-   pause, settings adjust/toggle, quit, results, rematch, title. Verify language switch via Settings
-   keyboard/buttons (including while paused, with pause overlay + HUD updating behind the modal),
-   persistence across reload, and saves without `locale` following the browser language.
+2. Desktop sizes: 1024×768, 1280×720, 1440×900-class (latest pass: 1442×902 CSS / DPR 1.25 /
+   canvas 1803×1128, plus 1026×770 CSS / canvas 1283×963). Capture title (six-car AI pack), lobby
+   (1 and 2 named players, AI stepper + PACE chip, full-seat rejection), garage (different tabs, name
+   in eyebrow), race HUD + 6-card leaderboard + minimap, all four themes with 6 cars, results with 6
+   rows/AI chips, pause, settings, French title/lobby/race/results in **both French and English** and
+   check long French labels (ADVERSAIRES IA, RYTHME, IA chips, accented names), join hints, settings
+   panel height, accented Bungee capitals and top-right tool clearance.
+3. Exercise fresh-load flow with real input events: Space → lobby, edit seat names (typing, Enter/blur,
+   Esc revert, 12-char cap, HTML escaping, persistence across reload), ShiftRight joins P2, third
+   device rejected, gamepad fills seat 2 alongside kb1, host C/V/R and buttons change AI count (0–4)
+   and pace (Chill/Club/Pro), Space opens garage, R randomizes, Backspace closes, Enter/ShiftRight
+   ready, Enter starts, W/ArrowUp both move, steering + handbrake yields slip, reset, pause, settings
+   adjust/toggle, quit, results (all 6 rows), rematch keeps names/AI, title resets AI count. Verify
+   language switch via Settings keyboard/buttons (including while paused, with pause overlay + HUD
+   updating behind the modal), persistence across reload, and saves without `locale` following the
+   browser language.
 4. Fullscreen with real user activation in a fresh tab: top-right button, global `F` enter/exit
    (including during a live race without pausing), Settings row toggle with keyboard/gamepad, state
    and icon/aria/aria-checked sync after `document.exitFullscreen()`, Escape guard after exit, and
@@ -550,10 +615,12 @@ for preflight and command details):
    and resume. State clearly that physical hardware was not attached unless it actually was.
 6. Check `audioCtx` becomes `running` after a gesture and mute/slider values persist; do not claim
    the mix was auditioned by ear.
-7. Measure FPS in-page during a two-car race after warm-up (~3 s; note the first sample includes
-   scene-tile generation) and again after crossing tile boundaries; target 60 fps on a
-   1440×900-class viewport with p95 under ~17.5 ms. Report exact CSS viewport, DPR, backing canvas
-   size, average/p95 and sim tick.
+7. Measure FPS in-page during a two-car race and a six-car (2 humans + 4 AI) race after warm-up
+   (~3 s; note the first sample includes scene-tile generation) and again after crossing tile
+   boundaries; target 60 fps on a 1440×900-class viewport with p95 under ~17.5 ms. Report exact CSS
+   viewport, DPR, backing canvas size, average/p95 and sim tick. Current six-car baseline: 1442×902
+   CSS / DPR 1.25 / canvas 1803×1128 → 59.95 fps / 16.68 ms avg / 16.8 ms p95; 1026×770 CSS / canvas
+   1283×963 → 59.93 fps / 16.69 ms avg / 16.9 ms p95.
 8. List console messages (errors/warnings) after each major flow — must be empty.
 9. Pages subpath check: copy `dist/` into a temporary `<repo>/` directory, serve it over HTTP and
    load `http://localhost:<port>/<repo>/`; confirm all built JS/CSS/font resources resolve under
@@ -579,14 +646,17 @@ and a truthful performance report are part of the deliverable.
    debug overlay/sliders, physics tests. Iterate until straight-line, cornering, handbrake and
    recovery metrics hit targets and a human can drive it.
 3. **Tracks, camera & race loop** — fillet generator, 4 big-world track defs + props, tiled scenes,
-   pure follow camera + shared framing, race minimap, checkpoints/laps/standings/results, autopilot,
-   countdown, reset, HUD skeleton, track/camera/race tests.
-4. **Cars & garage** — car art for 5 bodies + all parts, catalog ids/defaults (two seats), localized
-   garage modal/preview, two-card lobby, persistence of `locale`.
-5. **Flow & polish** — title demo race, lobby host join/ready/full-seat flow, pause/settings/results,
-   full English/French copy and language selector, fullscreen button/settings/`F` with state sync
-   and unsupported fallback, i18n tests, effects, night lighting, tags, responsive CSS,
-   camera-relative audio, audio full pass.
+   pure follow camera + human-only framing, race minimap, checkpoints/laps/standings/results,
+   autopilot + AI opponents (pace/avoidance/recovery), 6-slot grid, countdown, reset, HUD skeleton,
+   track/camera/race tests.
+4. **Cars, names & garage** — car art for 5 bodies + all parts, catalog ids/defaults (two human
+   seats + four AI liveries), editable saved driver names, localized garage modal/preview, two-card
+   lobby, persistence of `locale` and `names`.
+5. **Flow & polish** — six-car AI title demo, lobby host join/ready/full-seat/AI controls, inline
+   name editing, compact 6-card HUD + 6-row results, pause/settings/results, full English/French copy
+   and language selector, fullscreen button/settings/`F` with state sync and unsupported fallback,
+   i18n/content tests, effects, night lighting, name tags, responsive CSS, camera-relative audio,
+   AI engine mix, audio full pass.
 6. **Verification & handoff** — full tests/build, real-browser flows at three sizes in both
    languages, fullscreen checks, Ctrl+F5 fresh load, local subpath + live GitHub Pages smoke checks,
    performance numbers, README/PROMPT/AGENTS sync, final summary with honest gaps.
@@ -594,19 +664,25 @@ and a truthful performance report are part of the deliverable.
 ## Guardrails / non-goals
 
 - Do not add a backend, online multiplayer, accounts, analytics or external runtime requests.
-- Do not add AI championship opponents, weapons, items, damage, pit stops or performance upgrades in
-  this version; autopilot is for title demo, finished cars and tests only.
+- Do not add AI championships/seasons/teams, weapons, items, damage, pit stops or performance
+  upgrades in this version; AI opponents are limited to 0–4 single-race rivals with three pace
+  presets (Chill/Club/Pro), and the same autopilot stack also drives them, the title demo,
+  finished cars and tests.
 - Do not make parts affect physics, and do not gate customization behind unlocks.
 - Do not replace the custom 120 Hz sim with frame-rate-dependent physics or a physics engine.
 - Do not ship without gamepad navigation for lobby, garage, pause and results; mouse-only fallback
   is not acceptable.
-- Do not drop the 2-keyboard setup; many couch sessions have no gamepads. Do not raise the two-seat
-  cap or reintroduce P3/P4 seats/cards/saves without updating every doc and test.
+- Do not drop the 2-keyboard setup; many couch sessions have no gamepads. Do not raise the two
+  **human** seat cap or reintroduce P3/P4 human seats/cards/saves without updating every doc and
+  test. AI racers use slots 2–5 and `racerTheme()`; never index `PLAYERS` with an AI slot. Escape
+  user-entered names everywhere they enter HTML (input value, HUD, results, AI/player labels).
+- Do not auto-enter fullscreen on load, persist a fake "on" state, or ignore browser/unsupported
+  behavior; fullscreen stays a user-gesture toggle whose UI mirrors `fullscreenchange`.
+- Do not save AI count/pace as if they were player preferences; they are host-controlled lobby
+  settings (default 0 AI, Club pace), while names persist per seat in `bolide-club-save-v1`.
 - Do not add split-screen or rotate the camera; the shared north-up follow camera is the design.
 - Do not hardcode new player-facing copy. Add matching English and French catalog keys, keep French
   layouts checked, and keep simulation/internal names canonical English.
-- Do not auto-enter fullscreen on load, persist a fake "on" state, or ignore browser/unsupported
-  behavior; fullscreen stays a user-gesture toggle whose UI mirrors `fullscreenchange`.
 - Do not switch the Vite base to an absolute root path or remove the Pages workflow; the static
   build must keep working from a project subpath such as `/bolide-club/`.
 - Do not leave GitHub Pages **Source** on **Deploy from a branch**. That runs the Jekyll
@@ -620,20 +696,23 @@ and a truthful performance report are part of the deliverable.
 ## Definition of done
 
 - [ ] `npm run dev` and `npm run build && npm run serve` both load the complete game with no errors.
-- [ ] `npm run test` passes all simulation, track, camera, race and localization tests; `tsc --noEmit` is clean.
+- [ ] `npm run test` passes all 82 simulation, track, camera, race, localization and content tests; `tsc --noEmit` is clean.
 - [ ] `dist/` loads from a domain root, a temporary project subpath (`/<repo>/`) and the live
       GitHub Pages URL with all `./assets/...` JS/CSS/fonts resolved; `.github/workflows/deploy.yml`
       tests, builds and deploys `./dist`, and Pages **Source** is **GitHub Actions**.
-- [ ] Title → lobby (1 and 2 seats, third device rejected) → garage → ready → countdown → race →
-      results → rematch/pit/title works in real Chrome; pause/settings freeze the camera and sim,
-      keyboard/mouse flows verified, gamepad flows checked with an injected standard-mapping pad.
+- [ ] Title → lobby (1–2 human seats, editable names persisted and safely escaped, third device
+      rejected) → AI count 0–4 + Chill/Club/Pro pace → garage → ready → countdown → 6-car race →
+      results (all rows, AI chips) → rematch/pit/title works in real Chrome; title shows a six-car
+      AI demo pack; pause/settings freeze the camera and sim, keyboard/mouse flows verified, gamepad
+      flows checked with an injected standard-mapping pad.
 - [ ] English and French render cleanly at 1440×900-class and 1024×768; language switching (including
       while paused), `<html lang>`, title/meta/ARIA updates, persistence and missing-locale fallback work.
 - [ ] Fullscreen works via top-right button, Settings row and `F` (including during a race); exits
       resync the UI; unsupported browsers hide controls and treat `F` as a no-op.
 - [ ] Two keyboards or keyboard + standard gamepad can drive simultaneously; disconnect auto-pauses.
-- [ ] Follow camera frames both drivers, zooms smoothly when they separate, stays inside every world
-      at 4:3/16:9/21:9, and leaves the HUD/minimap readable.
+- [ ] Follow camera frames the human drivers (AI tracked on the minimap), zooms smoothly when
+      humans separate, stays inside every world at 4:3/16:9/21:9, and leaves the HUD/minimap
+      readable; six-car demo frames the whole pack on the title. HUD stacks 6 cards compactly.
 - [ ] All 4 tracks are clean, fold-free, distinct and visually inspected; night headlights and dirt
       dust work.
 - [ ] Garage shows every body and rotates/configures/saves/reloads per seat; randomize works for
@@ -654,5 +733,5 @@ and a truthful performance report are part of the deliverable.
   selector, tests (geometry + autopilot race), README track table and verify screenshots."
 - "Add a 4-race couch championship: points per finishing position, standings between rounds,
   skip-injured-player handling, persistence, results screen and tests. Do not change core handling."
-- "Add a local AI opponent option for solo players using the existing autopilot with configurable
-  pace, collision avoidance and names/colors; keep the two-seat human roster and shared follow camera intact."
+- "Add AI driver personalities/rivalries or more pace presets on top of the existing 0–4 AI
+  opponent system; keep the two-seat human roster, shared follow camera and 6-slot grid intact."
