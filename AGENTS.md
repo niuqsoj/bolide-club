@@ -8,7 +8,7 @@ Read this before changing code. It is the working agreement for coding agents in
 
 ## Quick facts
 
-- **Game:** Bolide Club — local 1–2 human player couch arcade drift racer with 0–4 AI opponents (six cars max), top-down, single shared screen with a shared follow camera over 2300×1400 worlds. Editable player names, AI pace presets (Chill/Club/Pro), bilingual **English / Français** UI, plus a fullscreen toggle.
+- **Game:** Bolide Club — local 1–2 human player couch arcade drift racer with 0–4 AI opponents (six cars max, four AI by default), top-down, single shared screen with a shared follow camera over 2300×1400 worlds. Editable player names, AI pace presets (Chill/Club/Pro), bilingual **English / Français** UI, plus a fullscreen toggle.
 - **Repo / live site:** [github.com/niuqsoj/bolide-club](https://github.com/niuqsoj/bolide-club) (`origin`, branch `main`) · [https://niuqsoj.github.io/bolide-club/](https://niuqsoj.github.io/bolide-club/)
 - **Stack:** Vite 8 + TypeScript (strict) + Canvas 2D + DOM/CSS + Web Audio + `localStorage`; Vitest tests.
 - **Runtime dependencies:** only `@fontsource/bungee` and `@fontsource-variable/outfit`; everything else is local code.
@@ -178,7 +178,7 @@ npm run serve        # vite preview of dist on 0.0.0.0:5205, strict port
   - `info()` → `{title, version, mode, tracks:[{id,name,length,n}]}`
   - `state()` → full app snapshot: `mode, camera, paused, settingsOpen, locale, fullscreen, fullscreenSupported, garage, names, players` (2, incl. `name`), `hostSlot, trackIndex, laps, aiCount, aiLevel, audio, audioCtx, audioUnlocked, shake, race` (race includes phase, countdown, time, laps, track, racers with `slot/deviceId/name/isAI/aiLevel` + position/lap/lapTimes/bestLap/nextCp/finished/speed/yaw/slip/etc.). `camera` is `{x,y,viewH,viewW}` for the active race session (still populated when the race is frozen in `results`), otherwise `null`. `locale` is `'en' | 'fr'`; `fullscreen` is derived from `document.fullscreenElement`; `info().tracks[].name` stays canonical English.
   - `perf()` → `{fps, frameMs, p95FrameMs, samples, dpr, canvas:[w,h], simTick}`
-  - `quickRace({track?, laps?, slots?, skipCountdown?, ai?, aiLevel?, names?})` → resets players from saved per-seat configs, seats each valid slot 0–1 (devices `kb1`, `kb2`), applies optional in-memory `names` and `ai` (0–4) / `aiLevel` (`chill|club|pro`, default `club`), starts race, returns state. Slots outside 0–1 are ignored. Use `autopilot(true)` to finish races for screenshots/results tests.
+  - `quickRace({track?, laps?, slots?, skipCountdown?, ai?, aiLevel?, names?})` → resets players from saved per-seat configs, seats each valid slot 0–1 (devices `kb1`, `kb2`), applies optional in-memory `names` and `ai` (0–4, default 4) / `aiLevel` (`chill|club|pro`, default `club`), starts race, returns state. Slots outside 0–1 are ignored. Use `autopilot(true)` to finish races for screenshots/results tests.
   - `autopilot(on=true)` → sets every racer to autopilot for the current race.
   - `openGarage(slot=0)`, `closeGarage()`, `exitToTitle()`.
 - The API must remain harmless in normal play. Don't add shortcuts here that bypass simulation results unless clearly named as test utilities (autopilot already exists).

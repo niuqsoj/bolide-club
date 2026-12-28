@@ -116,7 +116,7 @@ export class App {
   private players: (LobbyPlayer | null)[] = emptySeats();
   private trackIndex = 0;
   private laps = 2;
-  private aiCount = 0;
+  private aiCount = MAX_AI;
   private aiLevel: AiLevel = 'club';
   private race: RaceSession | null = null;
   private attract: RaceSession;
@@ -701,7 +701,7 @@ export class App {
     this.paused = false;
     this.garage = null;
     this.players = emptySeats();
-    this.aiCount = 0;
+    this.aiCount = MAX_AI;
     this.aiLevel = 'club';
     this.hideOverlays();
     this.audio.setPaused(false);
@@ -2389,7 +2389,7 @@ export class App {
             this.names[i] = sanitizePlayerName(opts.names[i], DEFAULT_NAMES[i]);
           }
         }
-        this.aiCount = clamp(Math.round(opts.ai ?? 0), 0, MAX_AI);
+        this.aiCount = clamp(Math.round(opts.ai ?? MAX_AI), 0, MAX_AI);
         this.aiLevel = isAiLevel(opts.aiLevel) ? opts.aiLevel : 'club';
         const slots = (opts.slots ?? [0, 1]).filter((s) => Number.isInteger(s) && s >= 0 && s < MAX_PLAYERS);
         const devices = ['kb1', 'kb2'];

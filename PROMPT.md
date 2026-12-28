@@ -63,7 +63,7 @@ feel measurable, then tune with playtest feedback.
   overlays. Friendly and toy-like, never realistic or grim.
 - **Session:** roughly 45–75 seconds for a default two-lap race on the big circuits (~22–30 s
   autopilot laps); 1/2/3/5 laps are available for shorter sprints or longer features. Solo practice
-  works, with or without 0–4 AI opponents (default 0, pace Club).
+  works, with or without 0–4 AI opponents (default 4, pace Club).
 - **Cars on screen:** roughly 50–75 px long depending on viewport and shared-camera zoom, readable
   at 720p–1440p, with floating name tags in each racer's colour (dynamic width, 10-char ellipsis) so
   custom liveries and liveried AI never obscure identity.
@@ -96,7 +96,7 @@ Lobby (Pit Lane):
   Enter/blur, Esc reverts), car name, device label, host/ready chips, Edit Car and Ready buttons. A
   gamepad can fill either open seat; third devices are rejected.
 - Track selector with minimap, name, blurb, lap length, surface type, difficulty stars, four track
-  pips, lap stepper (1/2/3/5, default 2), **AI opponents stepper (0–4, default 0)**, a **PACE**
+  pips, lap stepper (1/2/3/5, default 2), **AI opponents stepper (0–4, default 4)**, a **PACE**
   chip (Chill / Club / Pro, shown when AI > 0) and host key hint.
 - Dynamic join hint lists only devices that haven't joined yet; full seat count shows
   "BOTH SEATS FILLED — GET READY TO RACE!".
@@ -538,7 +538,7 @@ Important contracts:
   `name`), track/laps, audio state, race snapshot with `slot/deviceId/name/isAI/aiLevel` and
   positions/lap/gate/slip/velocity), `perf()` (fps, frameMs, p95FrameMs, sample count, dpr, canvas
   size, simTick), `quickRace({track, laps, slots, skipCountdown, ai, aiLevel, names})` (slots clamped
-  to 0–1, devices `kb1`/`kb2`, `ai` 0–4, `aiLevel` `chill|club|pro`, in-memory name overrides),
+  to 0–1, devices `kb1`/`kb2`, `ai` 0–4 default 4, `aiLevel` `chill|club|pro`, in-memory name overrides),
   `autopilot(on)`, `openGarage(slot)`, `closeGarage()`, `exitToTitle()`. Keep it side-effect-free
   unless explicitly calling an action; it is how browser verification drives specific states
   without pixel-hunting.
@@ -679,7 +679,7 @@ and a truthful performance report are part of the deliverable.
 - Do not auto-enter fullscreen on load, persist a fake "on" state, or ignore browser/unsupported
   behavior; fullscreen stays a user-gesture toggle whose UI mirrors `fullscreenchange`.
 - Do not save AI count/pace as if they were player preferences; they are host-controlled lobby
-  settings (default 0 AI, Club pace), while names persist per seat in `bolide-club-save-v1`.
+  settings (default 4 AI, Club pace), while names persist per seat in `bolide-club-save-v1`.
 - Do not add split-screen or rotate the camera; the shared north-up follow camera is the design.
 - Do not hardcode new player-facing copy. Add matching English and French catalog keys, keep French
   layouts checked, and keep simulation/internal names canonical English.

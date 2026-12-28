@@ -32,7 +32,7 @@ A local couch-multiplayer, top-down arcade drift racer that runs entirely in the
 
 **Bolide Club** is a party-sized arcade racer for one or two players sharing one screen — with up to four AI opponents to fill out the grid. Pick a tiny toy car from the tabletop garage, put your name on the seat card, trade paint around four oversized diorama circuits, and learn the tap-and-countersteer handbrake drift.
 
-- **1–2 human players + 0–4 AI opponents** on one shared screen, up to six cars on a three-row grid, with Chill / Club / Pro AI pace
+- **1–2 human players + 0–4 AI opponents** on one shared screen (four AI by default), up to six cars on a three-row grid, with Chill / Club / Pro AI pace
 - **Named drivers**: editable player names on the lobby seat cards, saved per seat and shown in the HUD, car tags, toasts and results
 - **Force-based arcade drift handling** at a fixed 120 Hz simulation step with interpolated rendering
 - **Tiny customizable cars**: 5 bodies, 12 paints, 9 accents, 7 decals, 4 spoilers, 6 roof extras, 5 wheel styles and 7 rim colors — plus four distinct AI liveries
@@ -77,7 +77,7 @@ A local couch-multiplayer, top-down arcade drift racer that runs entirely in the
   </tr>
 </table>
 
-<sub>All screenshots were captured from the current dev build in Windows Chrome 159 at a 1442×902 CSS viewport (DPR 1.25) and saved as 1440 px WebP; English UI unless noted.</sub>
+<sub>All screenshots were captured from the current dev build in Windows Chrome 159 at a 1440–1442×902 CSS viewport (DPR 1.25) and saved as 1440 px WebP; English UI unless noted. The lobby shot shows the default four AI opponents.</sub>
 
 ## Project docs
 
@@ -148,8 +148,8 @@ Press **START ENGINE** (or `Space` / `Enter` / gamepad `A`), join the pit lane, 
 
 - Joining is seat-based and capped at two **human** seats: the first device to join gets P1, the next gets P2. A gamepad can take either open seat; once both seats are filled, extra devices are ignored.
 - **Driver names**: click the driver name on a joined seat card (defaults `P1` / `P2`), type up to 12 characters, then press `Enter` or click away to save; `Esc` reverts. Names are trimmed, whitespace-collapsed, stored per seat in the save and shown in the lobby, garage, HUD, floating car tags, finish toasts and results.
-- The **host** is the lowest occupied seat. Keyboard keys `Q` / `E` change the track, `Z` / `X` change the lap count (1, 2, 3 or 5, default **2**), `C` / `V` change the **AI opponents** count (0–4, default 0) and `R` cycles the AI pace when AI > 0. A gamepad host uses `LB` / `RB` for track, `Y` for laps, D-pad `◀` / `▶` for AI count and `▲` / `▼` for AI pace. On-screen arrows, lap buttons, AI buttons, pace chip and track pips also work with a mouse.
-- **AI opponents**: 0–4 fixed rivals — **SUNNY** (gold dune buggy), **PLUM** (violet pickup), **MINT** (mint tiny van) and **BERRY** (bubblegum hatchback) — with three pace levels: **Chill**, **Club** (default) and **Pro**. They collide, lap, ghost after finishing and appear in the HUD, minimap, tags and results. AI cars never affect your car's physics or livery options.
+- The **host** is the lowest occupied seat. Keyboard keys `Q` / `E` change the track, `Z` / `X` change the lap count (1, 2, 3 or 5, default **2**), `C` / `V` change the **AI opponents** count (0–4, default **4**) and `R` cycles the AI pace when AI > 0. A gamepad host uses `LB` / `RB` for track, `Y` for laps, D-pad `◀` / `▶` for AI count and `▲` / `▼` for AI pace. On-screen arrows, lap buttons, AI buttons, pace chip and track pips also work with a mouse.
+- **AI opponents**: 0–4 fixed rivals — **SUNNY** (gold dune buggy), **PLUM** (violet pickup), **MINT** (mint tiny van) and **BERRY** (bubblegum hatchback) — all four on by default, with three pace levels: **Chill**, **Club** (default) and **Pro**. They collide, lap, ghost after finishing and appear in the HUD, minimap, tags and results. AI cars never affect your car's physics or livery options.
 - Changing the track, lap count, AI count or AI pace un-readies the host.
 - Once everyone is ready, the **START RACE!** button pulses. The host presses `Enter` (P1) / `Right Shift` (P2) / `Start` (gamepad) again, or clicks the button, to launch the race.
 - Unused join prompts disappear as devices are seated; when both seats are filled the join hint reads "BOTH SEATS FILLED". Solo practice is still allowed, with or without AI opponents.
@@ -189,7 +189,7 @@ Tabs: Body, Paint, Accent, Decals, Spoiler, Roof, Wheels, Rim Color. The preview
 ## Race rules
 
 - A staggered 2-wide, 3-row start grid (6 slots, lateral ±19 px, 48 px same-lane spacing, all ahead of the line): front row for the human seats, the two rows behind for AI opponents. Cars are locked during a 3-second `3… 2… 1… GO!` countdown but can rev and steer their front wheels.
-- 1–2 human drivers plus 0–4 AI opponents, 1/2/3/5 selected laps, default 2. Solo runs are allowed and treated as a single-driver race.
+- 1–2 human drivers plus 0–4 AI opponents (four by default), 1/2/3/5 selected laps, default 2. Solo runs are allowed and treated as a single-driver race.
 - Eight ordered gates (every 12.5% of the lap, finish at u=0). Gates only count in order and only when crossed in the forward direction inside the track width, so cutting the infield or reversing over the line cannot count a lap.
 - Live positions sort finished cars first (by finish order), then unfinished cars by completed laps + continuous progress around the circuit.
 - Each HUD card shows position, driver name, an `AI`/`IA` chip for opponents, current lap, best lap and a finished state; with 3+ racers the cards stack compactly in the top-right. The HUD also shows the race leader's lap, elapsed time, timer, human wrong-way warning and a live minimap with car dots and the camera viewport.
@@ -375,7 +375,7 @@ Performed in Windows Chrome 159.0.8154.108 through the global `chrome-devtools` 
   </tr>
   <tr>
     <td><b>Viewports</b></td>
-    <td>1446×906 window at DPR 1.25 (1448×907–908 CSS, 16:10) and 1024×768 window (1024×770 CSS, 4:3, canvas 1280×963), including the Bolide Club title/logo at both sizes with no overflow or control overlap. Earlier localization/fullscreen passes were also checked at 1444×904 CSS (canvas 1805×1130 / 1808×1133) and 1024×768 CSS. README screenshots were freshly captured at 1442×902 CSS / DPR 1.25.</td>
+    <td>1446×906 window at DPR 1.25 (1448×907–908 CSS, 16:10) and 1024×768 window (1024×770 CSS, 4:3, canvas 1280×963), including the Bolide Club title/logo at both sizes with no overflow or control overlap. Earlier localization/fullscreen passes were also checked at 1444×904 CSS (canvas 1805×1130 / 1808×1133) and 1024×768 CSS. README screenshots were freshly captured at 1440–1442×902 CSS / DPR 1.25.</td>
   </tr>
   <tr>
     <td><b>Bolide Club rename + localization</b></td>
@@ -387,7 +387,7 @@ Performed in Windows Chrome 159.0.8154.108 through the global `chrome-devtools` 
   </tr>
   <tr>
     <td><b>Names + AI opponents (ai-opponents)</b></td>
-    <td>Verified in Windows Chrome 159 on the dev server at 1442×902 CSS and 1026×770 CSS (DPR 1.25), English and French. Lobby name inputs accepted typed names (<code>Alex</code>, <code>Maya</code>), trimmed/committed on Enter/blur, saved under <code>names</code> in <code>bolide-club-save-v1</code> and survived reload; an HTML-injection name (<code>&lt;img src=x onerror=1&gt;</code>) rendered as escaped text with zero injected elements. Names appeared in lobby cards, garage eyebrow (<code>ALEX · GARAGE</code>), HUD cards, floating car tags (ÉLODIE / JEAN-LUC accents rendered), finish toasts and results (<code>MAYA WINS!</code>, <code>ZOÉ WINS!</code>, <code>PLUM S'IMPOSE !</code>). Host <code>C</code>/<code>V</code> count shortcuts, <code>R</code> pace cycling, on-screen AI stepper and PACE chip worked (0–4 AI, Chill/Club/Pro); changing them un-readied the host. Six-car races (2 humans + 4 AI) showed compact six-card HUD with <code>AI</code>/<code>IA</code> chips, six minimap dots and camera following humans only; results listed all six with close times (e.g. 0:25.14–0:27.75 on Rookie Ring), and the results panel fit at 1026×770 without scrolling. The title and French title showed the six-car AI demo pack. Six-car perf: at 1442×902 CSS / DPR 1.25 / canvas 1803×1128, 59.95 fps avg / 16.68 ms avg / 16.8 ms p95; at 1026×770 CSS / DPR 1.25 / canvas 1283×963, 59.93 fps avg / 16.69 ms avg / 16.9 ms p95. AudioContext reached <code>running</code> after a key gesture; console stayed clean in all flows. The branch's production preview (<code>npm run serve</code> on <code>http://localhost:5205/</code>, assets <code>index-CPJx18gI.js</code> / <code>index-BjNPGtiS.css</code>) booted in French and ran a six-car Rookie Ring race at 59.90 fps avg / 16.69 ms avg / 16.9 ms p95 at 1442×902 CSS / DPR 1.25 / canvas 1803×1128 with a clean console.</td>
+    <td>Verified in Windows Chrome 159 on the dev server at 1442×902 CSS and 1026×770 CSS (DPR 1.25), English and French. Lobby name inputs accepted typed names (<code>Alex</code>, <code>Maya</code>), trimmed/committed on Enter/blur, saved under <code>names</code> in <code>bolide-club-save-v1</code> and survived reload; an HTML-injection name (<code>&lt;img src=x onerror=1&gt;</code>) rendered as escaped text with zero injected elements. Names appeared in lobby cards, garage eyebrow (<code>ALEX · GARAGE</code>), HUD cards, floating car tags (ÉLODIE / JEAN-LUC accents rendered), finish toasts and results (<code>MAYA WINS!</code>, <code>ZOÉ WINS!</code>, <code>PLUM S'IMPOSE !</code>). Host <code>C</code>/<code>V</code> count shortcuts, <code>R</code> pace cycling, on-screen AI stepper and PACE chip worked (0–4 AI, four by default, Chill/Club/Pro); changing them un-readied the host. Six-car races (2 humans + 4 AI) showed compact six-card HUD with <code>AI</code>/<code>IA</code> chips, six minimap dots and camera following humans only; results listed all six with close times (e.g. 0:25.14–0:27.75 on Rookie Ring), and the results panel fit at 1026×770 without scrolling. The title and French title showed the six-car AI demo pack. Six-car perf: at 1442×902 CSS / DPR 1.25 / canvas 1803×1128, 59.95 fps avg / 16.68 ms avg / 16.8 ms p95; at 1026×770 CSS / DPR 1.25 / canvas 1283×963, 59.93 fps avg / 16.69 ms avg / 16.9 ms p95. AudioContext reached <code>running</code> after a key gesture; console stayed clean in all flows. The branch's production preview (<code>npm run serve</code> on <code>http://localhost:5205/</code>, assets <code>index-CPJx18gI.js</code> / <code>index-BjNPGtiS.css</code>) booted in French and ran a six-car Rookie Ring race at 59.90 fps avg / 16.69 ms avg / 16.9 ms p95 at 1442×902 CSS / DPR 1.25 / canvas 1803×1128 with a clean console.</td>
   </tr>
   <tr>
     <td><b>Title and lobby</b></td>
