@@ -1,5 +1,5 @@
 import { clamp, randomRange } from '../core/math';
-import { PLAYERS } from '../content/cars';
+import { racerTheme } from '../content/cars';
 import type { CollisionEvent } from '../sim/collision';
 import type { RaceSession } from '../sim/race';
 import { FIXED_DT } from '../sim/race';
@@ -162,7 +162,7 @@ export class RaceEffects {
       // --- Finish confetti --------------------------------------------------
       if (r.finished && !this.wasFinished.has(r.id)) {
         this.wasFinished.add(r.id);
-        this.emitConfetti(r.x, r.y, 46, PLAYERS[r.slot % PLAYERS.length]?.color ?? '#ffd23f');
+        this.emitConfetti(r.x, r.y, 46, racerTheme(r.slot).color ?? '#ffd23f');
         this.addShake(4);
       }
 

@@ -1,15 +1,21 @@
 import { AudioEngine, DEFAULT_AUDIO_SETTINGS, type AudioSettings, type EngineUpdate, type MusicMode } from './core/audio';
 import { InputManager, type DeviceSnapshot } from './core/input';
-import { clamp, formatTime, lerp } from './core/math';
+import { clamp, escapeHtml, formatTime, lerp } from './core/math';
 import {
+  AI_DRIVERS,
   DEFAULT_CONFIGS,
+  DEFAULT_NAMES,
   GARAGE_TABS,
+  MAX_AI,
+  MAX_NAME_LENGTH,
   MAX_PLAYERS,
   PAINTS,
   PLAYERS,
   cloneConfig,
+  racerTheme,
   randomConfig,
   sanitizeConfig,
+  sanitizePlayerName,
   type CarConfig,
   type GarageTabDef,
 } from './content/cars';
@@ -28,7 +34,15 @@ import {
   trackDisplaySubtitle,
   type CarItemKind,
 } from './i18n/content';
-import { FIXED_DT, RaceSession, type RaceResultRow, type RacerSpec } from './sim/race';
+import {
+  AI_LEVELS,
+  FIXED_DT,
+  RaceSession,
+  isAiLevel,
+  type AiLevel,
+  type RaceResultRow,
+  type RacerSpec,
+} from './sim/race';
 import { EMPTY_INPUT, TUNING, type CarInput } from './sim/physics';
 import { getTrack, TRACKS } from './sim/track';
 import { FollowCamera, cameraPanX } from './render/camera';
@@ -51,6 +65,7 @@ interface LobbyPlayer {
 
 interface SaveData {
   configs: CarConfig[];
+  names: string[];
   audio: AudioSettings;
   shake: boolean;
   locale: Locale;
@@ -87,6 +102,7 @@ export class App {
 
   // Save data
   private configs: CarConfig[];
+  private names: string[];
   private audioSettings: AudioSettings;
   private screenShake: boolean;
   private locale: Locale;
@@ -100,6 +116,8 @@ export class App {
   private players: (LobbyPlayer | null)[] = emptySeats();
   private trackIndex = 0;
   private laps = 2;
+  private aiCount = MAX_AI;
+  private aiLevel: AiLevel = 'club';
   private race: RaceSession | null = null;
   private attract: RaceSession;
   private attractResetTimer = 0;
@@ -160,6 +178,11 @@ export class App {
   private readonly lapsMinus = $<HTMLButtonElement>('laps-minus');
   private readonly lapsPlus = $<HTMLButtonElement>('laps-plus');
   private readonly lapsValue = $<HTMLElement>('laps-value');
+  private readonly aiMinus = $<HTMLButtonElement>('ai-minus');
+  private readonly aiPlus = $<HTMLButtonElement>('ai-plus');
+  private readonly aiCountValue = $<HTMLElement>('ai-count');
+  private readonly aiLevelBtn = $<HTMLButtonElement>('ai-level');
+  private readonly aiLevelValue = $<HTMLElement>('ai-level-value');
   private readonly lobbyPlayers = $<HTMLElement>('lobby-players');
   private readonly btnStartRace = $<HTMLButtonElement>('btn-start-race');
   private readonly hostKeyHint = $<HTMLElement>('host-key-hint');
@@ -211,6 +234,7 @@ export class App {
   constructor() {
     const saved = this.loadSave();
     this.configs = saved.configs;
+    this.names = saved.names;
     this.audioSettings = saved.audio;
     this.screenShake = saved.shake;
     this.locale = saved.locale;
@@ -244,6 +268,7 @@ export class App {
   private loadSave(): SaveData {
     const fallback: SaveData = {
       configs: DEFAULT_CONFIGS.map(cloneConfig),
+      names: DEFAULT_NAMES.slice(),
       audio: { ...DEFAULT_AUDIO_SETTINGS },
       shake: true,
       locale: detectLocale(),
@@ -253,10 +278,12 @@ export class App {
       if (!raw) return fallback;
       const parsed = JSON.parse(raw) as Partial<SaveData> | null;
       const configs = fallback.configs.map((fb, i) => sanitizeConfig(parsed?.configs?.[i], fb));
+      const names = fallback.names.map((fb, i) => sanitizePlayerName(parsed?.names?.[i], fb));
       const a = (parsed?.audio ?? {}) as Partial<AudioSettings>;
       const unit = (v: unknown, fb: number) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, 0, 1) : fb);
       return {
         configs,
+        names,
         audio: {
           master: unit(a.master, fallback.audio.master),
           music: unit(a.music, fallback.audio.music),
@@ -275,6 +302,7 @@ export class App {
   private persist(): void {
     const data: SaveData = {
       configs: this.configs,
+      names: this.names,
       audio: this.audioSettings,
       shake: this.screenShake,
       locale: this.locale,
@@ -456,6 +484,7 @@ export class App {
     const updates: EngineUpdate[] = this.race.racers.map((r) => ({
       id: r.id,
       slot: r.slot,
+      isAI: r.isAI,
       speedFrac: r.speed / 335,
       load: r.engineLoad,
       throttle: r.throttle,
@@ -489,6 +518,46 @@ export class App {
     this.trackNext.addEventListener('click', () => this.changeTrack(1));
     this.lapsMinus.addEventListener('click', () => this.changeLaps(-1));
     this.lapsPlus.addEventListener('click', () => this.changeLaps(1));
+    this.aiMinus.addEventListener('click', () => {
+      this.aiMinus.blur();
+      this.changeAiCount(-1);
+    });
+    this.aiPlus.addEventListener('click', () => {
+      this.aiPlus.blur();
+      this.changeAiCount(1);
+    });
+    this.aiLevelBtn.addEventListener('click', () => {
+      this.aiLevelBtn.blur();
+      this.cycleAiLevel(1);
+    });
+
+    // Inline driver-name editing on lobby seat cards.
+    this.lobbyPlayers.addEventListener('focusin', (e) => {
+      const target = e.target;
+      if (target instanceof HTMLInputElement && target.classList.contains('pc-name-input')) {
+        target.dataset.origName = target.value;
+      }
+    });
+    this.lobbyPlayers.addEventListener('keydown', (e) => {
+      const target = e.target;
+      if (!(target instanceof HTMLInputElement) || !target.classList.contains('pc-name-input')) return;
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        e.stopPropagation();
+        target.blur();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        target.value = target.dataset.origName ?? target.value;
+        target.blur();
+      }
+    });
+    this.lobbyPlayers.addEventListener('focusout', (e) => {
+      const target = e.target;
+      if (target instanceof HTMLInputElement && target.classList.contains('pc-name-input')) {
+        this.commitNameInput(target);
+      }
+    });
 
     this.lobbyPlayers.addEventListener('click', (e) => {
       const target = (e.target as HTMLElement).closest<HTMLElement>('[data-action]');
@@ -632,6 +701,8 @@ export class App {
     this.paused = false;
     this.garage = null;
     this.players = emptySeats();
+    this.aiCount = MAX_AI;
+    this.aiLevel = 'club';
     this.hideOverlays();
     this.audio.setPaused(false);
     this.audio.setMusicMode('title');
@@ -646,13 +717,29 @@ export class App {
   }
 
   private createAttract(): RaceSession {
-    const specs: RacerSpec[] = PLAYERS.map((_, i) => ({
-      slot: i,
-      deviceId: `demo-${i}`,
-      config: cloneConfig(DEFAULT_CONFIGS[i]),
-    }));
+    // Six-car AI demo pack: the two cover cars plus the four AI drivers.
+    const specs: RacerSpec[] = [];
+    PLAYERS.forEach((theme, i) => {
+      specs.push({
+        slot: i,
+        deviceId: `demo-${i}`,
+        config: cloneConfig(DEFAULT_CONFIGS[i]),
+        name: theme.name,
+        isAI: true,
+      });
+    });
+    AI_DRIVERS.forEach((driver, i) => {
+      specs.push({
+        slot: MAX_PLAYERS + i,
+        deviceId: `demo-ai-${i}`,
+        config: cloneConfig(driver.config),
+        name: driver.name,
+        isAI: true,
+      });
+    });
     const session = new RaceSession({ track: getTrack(0), laps: 2, racers: specs, demo: true, countdown: false });
-    session.racers.forEach((r) => (r.autopilotSpeed = 196));
+    const demoSpeed = [194, 197, 192, 196, 193, 198];
+    session.racers.forEach((r, i) => (r.autopilotSpeed = demoSpeed[i % demoSpeed.length]));
     return session;
   }
 
@@ -753,6 +840,38 @@ export class App {
     this.renderLobby();
   }
 
+  private changeAiCount(delta: number): void {
+    if (this.garage) return;
+    const next = clamp(this.aiCount + delta, 0, MAX_AI);
+    if (next === this.aiCount) return;
+    this.aiCount = next;
+    const host = this.players[this.hostSlot()];
+    if (host) host.ready = false;
+    this.audio.ui('move');
+    this.renderLobby();
+  }
+
+  private cycleAiLevel(delta: number): void {
+    if (this.garage || this.aiCount <= 0) return;
+    const idx = Math.max(0, AI_LEVELS.indexOf(this.aiLevel));
+    this.aiLevel = AI_LEVELS[(idx + delta + AI_LEVELS.length) % AI_LEVELS.length];
+    const host = this.players[this.hostSlot()];
+    if (host) host.ready = false;
+    this.audio.ui('move');
+    this.renderLobby();
+  }
+
+  private commitNameInput(input: HTMLInputElement): void {
+    const slot = Number(input.dataset.nameSlot);
+    if (slot !== 0 && slot !== 1) return;
+    const next = sanitizePlayerName(input.value, DEFAULT_NAMES[slot]);
+    input.value = next;
+    if (this.names[slot] !== next) {
+      this.names[slot] = next;
+      this.persist();
+    }
+  }
+
   private deviceLabel(deviceId: string): string {
     if (deviceId === 'kb1') return t('device.kb1');
     if (deviceId === 'kb2') return t('device.kb2');
@@ -782,6 +901,17 @@ export class App {
     });
     this.trackPips.innerHTML = TRACKS.map((_, i) => `<span class="track-pip ${i === this.trackIndex ? 'is-active' : ''}"></span>`).join('');
     this.lapsValue.textContent = String(this.laps);
+    this.aiCountValue.textContent = String(this.aiCount);
+    this.aiMinus.disabled = this.aiCount <= 0;
+    this.aiPlus.disabled = this.aiCount >= MAX_AI;
+    const aiLevelLabel = t(`ai.level.${this.aiLevel}` as TranslationKey).toUpperCase();
+    this.aiLevelBtn.classList.toggle('hidden', this.aiCount <= 0);
+    if (this.aiCount > 0) {
+      this.aiLevelValue.textContent = aiLevelLabel;
+      const paceAria = t('lobby.aiPaceAria', { level: aiLevelLabel });
+      this.aiLevelBtn.setAttribute('aria-label', paceAria);
+      this.aiLevelBtn.title = paceAria;
+    }
     this.hostKeyHint.textContent =
       host >= 0
         ? hostDev?.kind === 'gamepad'
@@ -827,6 +957,7 @@ export class App {
         }
         const isHost = slot === host;
         const devLabel = this.deviceLabel(player.deviceId);
+        const driverName = this.names[slot] ?? DEFAULT_NAMES[slot];
         return `
           <article class="player-card is-joined ${isHost ? 'is-host' : ''} ${player.ready ? 'is-ready' : ''}" style="${commonStyle}" data-slot="${slot}">
             <div class="pc-top">
@@ -835,10 +966,11 @@ export class App {
               ${player.ready ? `<span class="chip ready">${t('lobby.ready')}</span>` : `<span class="chip">${t('lobby.notReady')}</span>`}
             </div>
             <div class="pc-preview">
-              <canvas class="pc-canvas" data-preview-slot="${slot}" aria-label="${t('lobby.carPreviewAria', { player: theme.name })}"></canvas>
+              <canvas class="pc-canvas" data-preview-slot="${slot}" aria-label="${escapeHtml(t('lobby.carPreviewAria', { player: driverName }))}"></canvas>
             </div>
             <div class="pc-body">
-              <div class="pc-name">${carDisplayName(player.config)}</div>
+              <input class="pc-name-input" type="text" maxlength="${MAX_NAME_LENGTH}" value="${escapeHtml(driverName)}" data-name-slot="${slot}" aria-label="${escapeHtml(t('lobby.nameAria', { player: theme.name }))}" title="${escapeHtml(t('lobby.nameTitle'))}" spellcheck="false" autocomplete="off" />
+              <div class="pc-car-name">${escapeHtml(carDisplayName(player.config))}</div>
               <div class="pc-meta"><span class="dev-chip">${devLabel}</span><span>${player.ready ? t('lobby.lockedIn') : t('lobby.tapEdit')}</span></div>
             </div>
             <div class="pc-actions">
@@ -1049,7 +1181,8 @@ export class App {
     const curName = itemDisplayName(kind, curItem);
     const curBlurb = itemDisplayBlurb(kind, curItem);
 
-    this.garageEyebrow.textContent = t('garage.eyebrow', { player: theme.name });
+    const driverName = (this.names[slot] ?? DEFAULT_NAMES[slot]).toUpperCase();
+    this.garageEyebrow.textContent = t('garage.eyebrow', { player: driverName });
     this.garageTitle.textContent = carDisplayName(cfg);
     this.garageSlotDot.style.background = theme.color;
     this.garageDevice.textContent = this.deviceLabel(p.deviceId);
@@ -1243,7 +1376,25 @@ export class App {
   private buildRaceSpecs(): RacerSpec[] {
     const specs: RacerSpec[] = [];
     for (const p of this.joinedPlayers()) {
-      specs.push({ slot: p.slot, deviceId: p.deviceId, config: cloneConfig(p.config) });
+      specs.push({
+        slot: p.slot,
+        deviceId: p.deviceId,
+        config: cloneConfig(p.config),
+        name: this.names[p.slot] ?? DEFAULT_NAMES[p.slot],
+        isAI: false,
+      });
+    }
+    for (let i = 0; i < this.aiCount; i++) {
+      const driver = AI_DRIVERS[i];
+      if (!driver) break;
+      specs.push({
+        slot: MAX_PLAYERS + i,
+        deviceId: `ai-${i}`,
+        config: cloneConfig(driver.config),
+        name: driver.name,
+        isAI: true,
+        aiLevel: this.aiLevel,
+      });
     }
     return specs;
   }
@@ -1303,13 +1454,15 @@ export class App {
     const session = this.race;
     if (!session) return;
     const lapShort = t('hud.lapShort');
+    this.hudCardsEl.classList.toggle('is-multi', session.racers.length > 2);
     this.hudCardsEl.innerHTML = session.racers
       .map((r) => {
-        const color = PLAYERS[r.slot].color;
+        const color = racerTheme(r.slot).color;
+        const aiChip = r.isAI ? `<span class="rc-ai">${t('ai.tag')}</span>` : '';
         return `<div class="racer-card" data-racer="${r.id}" style="--pc:${color}">
           <div class="rc-pos">1</div>
           <div class="rc-main">
-            <div class="rc-line"><span class="rc-name">${PLAYERS[r.slot].name}</span><span class="rc-lap">${lapShort}1/${this.laps}</span></div>
+            <div class="rc-line"><span class="rc-name">${escapeHtml(r.name.toUpperCase())}</span>${aiChip}<span class="rc-lap">${lapShort}1/${this.laps}</span></div>
             <div class="rc-best">${t('hud.bestNone')}</div>
           </div>
         </div>`;
@@ -1340,7 +1493,7 @@ export class App {
     const allFinished = session.racers.every((r) => r.finished);
     this.hudLap.textContent = allFinished ? 'FIN' : `${session.leaderLap()}/${this.laps}`;
     this.hudTime.textContent = formatTime(session.time);
-    const wrong = session.racers.some((r) => !r.finished && r.wrongWayTime > 0.85);
+    const wrong = session.racers.some((r) => !r.isAI && !r.finished && r.wrongWayTime > 0.85);
     this.wrongWay.classList.toggle('hidden', !wrong);
   }
 
@@ -1411,23 +1564,24 @@ export class App {
       }
     }
 
-    // Lap + finish feedback
+    // Lap + finish feedback (human racers only; AI laps stay silent)
+    const humanCount = session.racers.filter((r) => !r.isAI).length;
     session.racers.forEach((r, i) => {
       const lc = r.lapTimes.length;
       if (lc > (this.prevLaps[i] ?? 0)) {
         this.prevLaps[i] = lc;
         const lt = r.lapTimes[lc - 1];
         const isBest = r.bestLap != null && Math.abs(r.bestLap - lt) < 1e-9;
-        if (!r.finished) {
+        if (!r.finished && !r.isAI) {
           this.audio.lapDing(isBest);
-          if (session.racers.length === 1) {
+          if (humanCount === 1) {
             this.showToast(
               t('hud.toastLap', {
                 lap: lc,
                 time: formatTime(lt),
                 best: isBest && lc > 1 ? t('hud.toastBest') : '',
               }),
-              PLAYERS[r.slot].color,
+              racerTheme(r.slot).color,
               1.5,
             );
           }
@@ -1435,21 +1589,25 @@ export class App {
       }
       if (r.finished && !this.prevFinished[i]) {
         this.prevFinished[i] = true;
-        this.audio.finishFanfare(r.position);
-        this.showToast(
-          t('hud.toastFinished', {
-            player: PLAYERS[r.slot].name,
-            ordinal: displayOrdinal(r.position).toUpperCase(),
-          }),
-          PLAYERS[r.slot].color,
-          2.2,
-        );
+        if (!r.isAI) {
+          const color = racerTheme(r.slot).color;
+          this.audio.finishFanfare(r.position);
+          this.showToast(
+            t('hud.toastFinished', {
+              player: r.name.toUpperCase(),
+              ordinal: displayOrdinal(r.position).toUpperCase(),
+            }),
+            color,
+            2.2,
+          );
+        }
       }
     });
   }
 
   private buildRaceInputs(session: RaceSession): CarInput[] {
     return session.racers.map((r) => {
+      if (r.isAI) return EMPTY_INPUT;
       const dev = this.input.get(r.deviceId);
       if (!dev || !dev.connected) return EMPTY_INPUT;
       return { throttle: dev.throttle, brake: dev.brake, steer: dev.steer, handbrake: dev.handbrake };
@@ -1459,6 +1617,7 @@ export class App {
   private anyGamepadStartPressed(): boolean {
     if (!this.race) return false;
     for (const r of this.race.racers) {
+      if (r.isAI) continue;
       const dev = this.input.get(r.deviceId);
       if (dev && dev.kind === 'gamepad' && dev.connected && dev.pressed.start) return true;
     }
@@ -1467,18 +1626,20 @@ export class App {
 
   private anyRacerDisconnected(): boolean {
     if (!this.race) return false;
-    return this.race.racers.some((r) => r.deviceId.startsWith('pad') && !this.input.get(r.deviceId)?.connected);
+    return this.race.racers.some((r) => !r.isAI && r.deviceId.startsWith('pad') && !this.input.get(r.deviceId)?.connected);
   }
 
   /** Connected devices of current racers, host first, used for menus. */
   private menuDevices(): DeviceSnapshot[] {
     const session = this.race;
     if (!session) return [];
-    const sorted = session.racers.slice().sort((a, b) => {
-      const ha = a.slot === this.hostSlot() ? 0 : 1;
-      const hb = b.slot === this.hostSlot() ? 0 : 1;
-      return ha - hb || a.slot - b.slot;
-    });
+    const sorted = session.racers
+      .filter((r) => !r.isAI)
+      .sort((a, b) => {
+        const ha = a.slot === this.hostSlot() ? 0 : 1;
+        const hb = b.slot === this.hostSlot() ? 0 : 1;
+        return ha - hb || a.slot - b.slot;
+      });
     const out: DeviceSnapshot[] = [];
     for (const r of sorted) {
       const dev = this.input.get(r.deviceId);
@@ -1607,6 +1768,18 @@ export class App {
       this.changeLaps(1);
       return;
     }
+    if (this.input.keyPressed('KeyC')) {
+      this.changeAiCount(-1);
+      return;
+    }
+    if (this.input.keyPressed('KeyV')) {
+      this.changeAiCount(1);
+      return;
+    }
+    if (this.input.keyPressed('KeyR')) {
+      this.cycleAiLevel(1);
+      return;
+    }
 
     // Drop disconnected gamepad seats in the lobby.
     for (let i = 0; i < this.players.length; i++) {
@@ -1656,6 +1829,24 @@ export class App {
           this.changeLaps(1);
           return;
         }
+        if (dev.kind === 'gamepad') {
+          if (dev.pressed.left) {
+            this.changeAiCount(-1);
+            return;
+          }
+          if (dev.pressed.right) {
+            this.changeAiCount(1);
+            return;
+          }
+          if (dev.pressed.up) {
+            this.cycleAiLevel(-1);
+            return;
+          }
+          if (dev.pressed.down) {
+            this.cycleAiLevel(1);
+            return;
+          }
+        }
       }
     }
 
@@ -1695,11 +1886,12 @@ export class App {
 
     // Reset-car inputs (edge triggered)
     session.racers.forEach((racer, i) => {
+      if (racer.isAI) return;
       const dev = this.input.get(racer.deviceId);
       if (!dev || !dev.connected) return;
       if (dev.pressed.reset && !racer.finished) {
         if (session.resetRacer(i)) {
-          this.renderer.effects.emitRing(racer.x, racer.y, PLAYERS[racer.slot].color, 18);
+          this.renderer.effects.emitRing(racer.x, racer.y, racerTheme(racer.slot).color, 18);
           this.audio.ui('move');
         }
       }
@@ -1856,7 +2048,7 @@ export class App {
   private buildResults(session: RaceSession): void {
     const rows = session.results();
     const solo = rows.length === 1;
-    const winnerSlot = rows[0]?.slot ?? 0;
+    const winner = rows[0] ? session.racers[rows[0].racerId] : null;
     const lapWord = session.laps > 1 ? t('results.lapPlural') : t('results.lapSingular');
     this.resultsEyebrow.textContent = t('results.eyebrow', {
       track: trackDisplayName(session.track.def).toUpperCase(),
@@ -1866,21 +2058,25 @@ export class App {
     });
     this.resultsTitle.textContent = solo
       ? t('results.titleSolo')
-      : t('results.titleWinner', { player: PLAYERS[winnerSlot].name });
+      : t('results.titleWinner', { player: (winner?.name ?? 'P1').toUpperCase() });
     this.resultsRows.innerHTML = rows
       .map((row) => {
         const racer = session.racers[row.racerId];
-        const color = PLAYERS[row.slot].color;
+        const color = racerTheme(row.slot).color;
+        const aiChip = row.isAI ? `<span class="rr-ai">${t('ai.tag')}</span>` : '';
         return `<div class="result-row ${row.position === 1 ? 'is-winner' : ''}" style="--pc:${color}">
           <div class="rr-pos">${displayOrdinal(row.position)}</div>
-          <div class="rr-driver"><span class="rr-dot"></span><b>${PLAYERS[row.slot].name}</b><span class="rr-car">${carDisplayName(racer.config)}</span></div>
+          <div class="rr-driver"><span class="rr-dot"></span><b>${escapeHtml(row.name.toUpperCase())}</b>${aiChip}<span class="rr-car">${escapeHtml(carDisplayName(racer.config))}</span></div>
           <div class="rr-time">${this.resultTime(row)}</div>
           <div class="rr-best">${row.bestLap != null ? formatTime(row.bestLap) : '--:--.--'}</div>
         </div>`;
       })
       .join('');
-    const hostDevSlot = rows.find((r) => r.slot === this.hostSlot())?.slot ?? rows[0]?.slot ?? 0;
-    const hostDev = this.input.get(session.racers.find((r) => r.slot === hostDevSlot)?.deviceId ?? 'kb1');
+    const hostRacer =
+      session.racers.find((r) => !r.isAI && r.slot === this.hostSlot()) ??
+      session.racers.find((r) => !r.isAI) ??
+      session.racers[0];
+    const hostDev = this.input.get(hostRacer?.deviceId ?? 'kb1');
     this.resultsHint.textContent = hostDev?.kind === 'gamepad' ? t('results.hintPad') : t('results.hintKeys');
   }
 
@@ -2111,12 +2307,17 @@ export class App {
           fullscreen: this.isFullscreen(),
           fullscreenSupported: this.fullscreenSupported,
           garage: this.garage ? { ...this.garage } : null,
+          names: [...this.names],
           players: this.players.map((p) =>
-            p ? { slot: p.slot, deviceId: p.deviceId, ready: p.ready, config: { ...p.config } } : null,
+            p
+              ? { slot: p.slot, deviceId: p.deviceId, name: this.names[p.slot], ready: p.ready, config: { ...p.config } }
+              : null,
           ),
           hostSlot: this.hostSlot(),
           trackIndex: this.trackIndex,
           laps: this.laps,
+          aiCount: this.aiCount,
+          aiLevel: this.aiLevel,
           audio: { ...this.audioSettings },
           audioCtx: this.audio.contextState,
           audioUnlocked: this.audio.isUnlocked,
@@ -2131,6 +2332,9 @@ export class App {
                 racers: s.racers.map((r) => ({
                   slot: r.slot,
                   deviceId: r.deviceId,
+                  name: r.name,
+                  isAI: r.isAI,
+                  aiLevel: r.aiLevel,
                   x: +r.x.toFixed(2),
                   y: +r.y.toFixed(2),
                   angle: +r.angle.toFixed(3),
@@ -2167,9 +2371,26 @@ export class App {
           simTick: this.simTick,
         };
       },
-      quickRace: (opts: { track?: number; laps?: number; slots?: number[]; skipCountdown?: boolean } = {}) => {
+      quickRace: (
+        opts: {
+          track?: number;
+          laps?: number;
+          slots?: number[];
+          skipCountdown?: boolean;
+          ai?: number;
+          aiLevel?: AiLevel;
+          names?: string[];
+        } = {},
+      ) => {
         if (opts.track != null) this.trackIndex = ((opts.track % TRACKS.length) + TRACKS.length) % TRACKS.length;
         if (opts.laps != null) this.laps = clamp(Math.round(opts.laps), 1, 9);
+        if (opts.names) {
+          for (let i = 0; i < MAX_PLAYERS; i++) {
+            this.names[i] = sanitizePlayerName(opts.names[i], DEFAULT_NAMES[i]);
+          }
+        }
+        this.aiCount = clamp(Math.round(opts.ai ?? MAX_AI), 0, MAX_AI);
+        this.aiLevel = isAiLevel(opts.aiLevel) ? opts.aiLevel : 'club';
         const slots = (opts.slots ?? [0, 1]).filter((s) => Number.isInteger(s) && s >= 0 && s < MAX_PLAYERS);
         const devices = ['kb1', 'kb2'];
         this.players = emptySeats();

@@ -17,6 +17,7 @@ export type MusicMode = 'none' | 'title' | 'lobby' | 'race' | 'results';
 export interface EngineUpdate {
   id: number;
   slot: number;
+  isAI?: boolean;
   speedFrac: number;
   load: number;
   throttle: number;
@@ -414,7 +415,8 @@ export class AudioEngine {
       seen.add(u.id);
       const v = this.ensureVoice(u.id, u.slot);
       if (!v) continue;
-      const character = [1.0, 1.055, 0.945, 1.11][u.slot % 4];
+      const character = [1.0, 1.055, 0.945, 1.11, 0.985, 1.03][u.slot % 6];
+      const mix = u.isAI ? 0.52 : 1;
       const sf = Math.max(0, Math.min(1, u.speedFrac));
       // Fake a 3-speed gearbox so the engine note climbs and drops as you accelerate.
       const gearPos = sf * 3;
@@ -427,7 +429,7 @@ export class AudioEngine {
           ? 0.3 + 0.5 * Math.min(1, inGear / 0.7) + 0.2 * u.load
           : 0.24 + 0.55 * Math.min(1, inGear * 1.15) + 0.2 * u.load;
       const base = (54 + 128 * rpm) * character;
-      const vol = u.active ? (u.finished ? 0.035 : 0.072 + 0.028 * u.load) : 0;
+      const vol = u.active ? (u.finished ? 0.035 : 0.072 + 0.028 * u.load) * mix : 0;
       v.osc1.frequency.setTargetAtTime(base, now, 0.035);
       v.osc2.frequency.setTargetAtTime(base * 0.5, now, 0.035);
       v.osc3.frequency.setTargetAtTime(base * 2.01, now, 0.035);
@@ -435,10 +437,10 @@ export class AudioEngine {
       v.gain.gain.setTargetAtTime(vol, now, 0.05);
       v.panner.pan.setTargetAtTime(Math.max(-0.8, Math.min(0.8, u.pan)), now, 0.06);
 
-      const squealVol = u.active ? Math.max(0, u.skid) * 0.13 : 0;
+      const squealVol = u.active ? Math.max(0, u.skid) * 0.13 * mix : 0;
       v.squealGain.gain.setTargetAtTime(squealVol, now, 0.035);
       v.squealFilter.frequency.setTargetAtTime(900 + 700 * Math.min(1, u.skid) + 250 * sf, now, 0.05);
-      const dirtVol = u.active ? Math.max(0, u.rough - 0.25) * 0.22 * Math.min(1, sf * 1.6) : 0;
+      const dirtVol = u.active ? Math.max(0, u.rough - 0.25) * 0.22 * Math.min(1, sf * 1.6) * mix : 0;
       v.dirtGain.gain.setTargetAtTime(dirtVol, now, 0.05);
       v.noisePanner.pan.setTargetAtTime(Math.max(-0.8, Math.min(0.8, u.pan)), now, 0.06);
       v.lastGear = gear;

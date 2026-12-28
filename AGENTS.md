@@ -8,14 +8,14 @@ Read this before changing code. It is the working agreement for coding agents in
 
 ## Quick facts
 
-- **Game:** Bolide Club — local 1–2 player couch arcade drift racer, top-down, single shared screen with a shared follow camera over 2300×1400 worlds. Bilingual **English / Français** UI, plus a fullscreen toggle.
+- **Game:** Bolide Club — local 1–2 human player couch arcade drift racer with 0–4 AI opponents (six cars max, four AI by default), top-down, single shared screen with a shared follow camera over 2300×1400 worlds. Editable player names, AI pace presets (Chill/Club/Pro), bilingual **English / Français** UI, plus a fullscreen toggle.
 - **Repo / live site:** [github.com/niuqsoj/bolide-club](https://github.com/niuqsoj/bolide-club) (`origin`, branch `main`) · [https://niuqsoj.github.io/bolide-club/](https://niuqsoj.github.io/bolide-club/)
 - **Stack:** Vite 8 + TypeScript (strict) + Canvas 2D + DOM/CSS + Web Audio + `localStorage`; Vitest tests.
 - **Runtime dependencies:** only `@fontsource/bungee` and `@fontsource-variable/outfit`; everything else is local code.
 - **Dev URL:** `http://localhost:5199` · **Production preview:** `http://localhost:5205`
 - **Deployment:** static GitHub Pages build via `.github/workflows/deploy.yml` (`base: './'` in `vite.config.ts`; Pages **Source** is configured to **GitHub Actions**)
-- **Storage key:** `bolide-club-save-v1` in `localStorage` (`{ configs: CarConfig[2], audio, shake, locale }`; missing `locale` follows the browser language; configs beyond two seats truncate to seats 1–2; other save keys are ignored)
-- **Tests:** 68 Vitest tests in 5 files (update README's count whenever this changes)
+- **Storage key:** `bolide-club-save-v1` in `localStorage` (`{ configs: CarConfig[2], names: [string, string], audio, shake, locale }`; names sanitize to `P1`/`P2` fallbacks, missing `locale` follows the browser language; configs beyond two seats truncate to seats 1–2; other save keys are ignored; AI count/pace are ephemeral lobby settings, not saved)
+- **Tests:** 82 Vitest tests in 6 files (update README's count whenever this changes)
 - **No backend, no network requests, no binary art/audio assets.** Fonts are bundled via Fontsource.
 
 ## Commands
@@ -23,7 +23,7 @@ Read this before changing code. It is the working agreement for coding agents in
 ```bash
 npm install
 npm run dev          # Vite dev server, 127.0.0.1:5199, strict port
-npm test             # vitest run (68 tests)
+npm test             # vitest run (82 tests)
 npm run test:watch   # vitest watch
 npm run build        # tsc --noEmit && vite build -> dist/
 npm run serve        # vite preview of dist on 0.0.0.0:5205, strict port
@@ -50,24 +50,25 @@ npm run serve        # vite preview of dist on 0.0.0.0:5205, strict port
 | `src/i18n/index.ts` | `Locale` (`en`/`fr`), browser-locale detection, normalisation, active locale, `t(key, vars, fallback)` |
 | `src/i18n/dom.ts` | Applies `data-i18n`, `data-i18n-html`, `data-i18n-aria`, `data-i18n-title`, `data-i18n-content` attributes |
 | `src/i18n/content.ts` | Display helpers: localized car/track/theme/tab/item labels, blurbs, `carDisplayName`, `displayOrdinal` |
-| `src/content/cars.ts` | `MAX_PLAYERS = 2`, two `PLAYERS`, paints, accents, rims, bodies, decals, spoilers, roofs, wheels (each item has a stable `id` for translations), `DEFAULT_CONFIGS` (2), config helpers, `GARAGE_TABS` |
-| `src/core/math.ts` | clamps, lerp/damp/angles, PRNG (`mulberry32`), time/gap formatting, color helpers |
+| `src/content/cars.ts` | `MAX_PLAYERS = 2`, `MAX_AI = 4`, `MAX_RACERS = 6`, two `PLAYERS` + four `AI_DRIVERS`/`RACER_THEMES`/`racerTheme`, paints, accents, rims, bodies, decals, spoilers, roofs, wheels (stable `id`s), `DEFAULT_CONFIGS` (2), `DEFAULT_NAMES`, config/name sanitizers, `GARAGE_TABS` |
+| `src/core/math.ts` | clamps, lerp/damp/angles, PRNG (`mulberry32`), time/gap formatting, color helpers, `escapeHtml` |
 | `src/core/input.ts` | Keyboard + standard-mapping gamepad polling, deadzone/curve, action edge detection, tap-safe presses, unseated join input |
 | `src/core/audio.ts` | Lazy AudioContext unlock, buses/settings, engine/squeal/dirt voices, one-shots, music scheduler |
 | `src/sim/physics.ts` | `TUNING`, car body state, `stepCar`, steering, tires, handbrake, surfaces, telemetry, skid values |
 | `src/sim/collision.ts` | Two-circle car wall/car impulse resolution + `CollisionEvent` list |
 | `src/sim/track.ts` | `TrackDef`s, spline (`points`) and fillet (`corners`) generation, walls, checkpoints, grid, `nearest()`/sampling, self-intersection test helper |
-| `src/sim/race.ts` | `RaceSession`: countdown lock, input/autopilot, collisions, gates, laps, standings, wrong-way, reset, finish delay, results |
+| `src/sim/race.ts` | `RaceSession`: countdown lock, inputs, AI opponents (pace/avoidance/recovery + `AI_PACE`), collisions, gates, laps, standings, wrong-way, reset, finish delay, results |
 | `src/render/carArt.ts` | Procedural top-view car renderer for all bodies/parts; `GEOM` per body; decals, glass, spoilers, roof extras, wheels |
-| `src/render/camera.ts` | Pure follow camera: lookahead, shared two-car framing, damped pan/zoom, world clamping, projection and camera-relative pan helpers (`FollowCamera`, `raceCameraPoints`, `computeCameraGoal`) |
+| `src/render/camera.ts` | Pure follow camera: lookahead, shared human-racer framing (AI ignored unless no humans), damped pan/zoom, world clamping, projection and camera-relative pan helpers (`FollowCamera`, `raceCameraPoints`, `computeCameraGoal`) |
 | `src/render/scene.ts` | Tiled 2× diorama painter (SCENE_TILE=768; backgrounds + props + road/curbs/start/grid), cached tiles drawn by camera view, lobby/race minimap with dots + camera rect, showcase preview |
 | `src/render/effects.ts` | `RaceEffects`: world-sized (1.5×) skid canvas resized per session, particles, camera shake; reacts to `session` + `lastEvents` |
-| `src/render/renderer.ts` | Camera transform, visible scene tiles, interpolated world/car rendering, headlights, counter-scaled racer tags, screen-space vignette, debug overlay drawing |
-| `tests/tracks.test.ts` | World margins, footprint, 2 grid slots, 8 gates, curvature, surfaces, props per track |
-| `tests/camera.test.ts` | Solo follow, shared framing, zoom damping, frame-rate independence, lookahead, finished focus, aspect/world clamping, freeze/snap, projection/pan |
+| `src/render/renderer.ts` | Camera transform, visible scene tiles, interpolated world/car rendering, headlights, counter-scaled name tags (dynamic width), screen-space vignette, debug overlay drawing |
+| `tests/tracks.test.ts` | World margins, footprint, 6 grid slots, 8 gates, curvature, surfaces, props per track |
+| `tests/camera.test.ts` | Solo follow, shared framing, zoom damping, frame-rate independence, lookahead, finished focus, human-only vs AI-demo framing, aspect/world clamping, freeze/snap, projection/pan |
 | `tests/physics.test.ts` | Straight line, braking/reverse, cornering, handbrake suite, surfaces, determinism, chaos guard |
-| `tests/race.test.ts` | Two-car autopilot races all tracks, roster cap, countdown lock, cut rejection, wrong-way, reset, wall containment, car-car collision |
+| `tests/race.test.ts` | Two-car demo races all tracks, six-car human+AI races all tracks, AI pace/driving/collision, roster caps, countdown lock, cut rejection, wrong-way, reset, wall containment, car-car collision |
 | `tests/i18n.test.ts` | Catalog key parity/empties, every `data-i18n*` key in `index.html`, interpolation, locale detection/normalisation, car/track/theme coverage, ordinals, static DOM walker |
+| `tests/content.test.ts` | Player-name sanitization/cap/fallback, HTML escaping, AI roster/livery validation, unique racer themes |
 
 ## Invariants and gotchas
 
@@ -79,7 +80,8 @@ npm run serve        # vite preview of dist on 0.0.0.0:5205, strict port
 - `RaceSession.fixedStep` ordering matters: step cars → walls → car-car → gates/laps → standings. `checkGates` only checks `racer.nextCp`; the finish gate is index 0 and intermediate gates are 1…`checkpoints.length-1` (currently 8 gates total, every 12.5%). Cycle `nextCp` with `track.checkpoints.length`, never a hardcoded 4. `nextCp` must always advance in order.
 - After `fixedStep`, `session.lastEvents` holds that step's collision events. Call `renderer.effects.step(session, session.lastEvents)` once per fixed step (countdown included) so skidmarks/particles/shake are step-accurate. `RaceEffects` auto-resets when the session object changes and resizes its skid layer to the session's world; don't reuse a session object for a new race.
 - Countdown cars are stepped with `locked = true`: speed zero, steering/engineLoad still update for visuals/revving. Race `time` stays 0 during countdown. `goFlash` counts down during racing and drives GO! visibility.
-- Finished cars become `autopilot = true` and ghost through other cars; reset cars get `ghostTimer = 0.9` and also ghost. Wall collisions still apply. `finishDelay = 1.5` runs after the last finisher before `phase = 'done'`.
+- Finished cars become `autopilot = true` and ghost through other cars; reset cars get `ghostTimer = 0.9` and also ghost. Wall collisions still apply. `finishDelay = 1.5` runs after the last finisher (including AI) before `phase = 'done'`.
+- AI racers are `isAI: true` with `name`, `aiLevel`, `aiCorner`, `autopilotSpeed`, `laneOffset`; use `AI_PACE` (`chill`/`club`/`pro`), lane weave + look-ahead avoidance in `autopilotInput`, and reverse + failsafe centre-line reset preserving `nextCp` in `updateAiRecovery`. Finished AI ghost-cruise at 120 px/s. Wrong-way warnings/fanfares/toasts are human-only; AI engines mix at 0.52×.
 - Wrong-way detection uses velocity along the track tangent (`vx·tx + vy·ty`), not heading, and HUD shows after `wrongWayTime > 0.85`. Don't revert to heading-only.
 - `TUNING` is exported mutable for `?debug` sliders. Tests assume defaults; don't mutate `TUNING` in new tests without restoring it. Changes to handling must be reflected in physics tests and feel notes.
 - The collision footprint is two circles (`CAR_CIRCLE_OFFSET = 9.5`, `CAR_CIRCLE_RADIUS = 10.6`). If you change these, re-run race collision tests and chaotic containment tests.
@@ -91,7 +93,7 @@ npm run serve        # vite preview of dist on 0.0.0.0:5205, strict port
 - `TrackDef.points` = closed centripetal Catmull-Rom control points (flowing tracks). `TrackDef.corners` = polygon vertices with fillet radii (straight edges + circular arcs, used by Study Hall and Midnight Mat).
 - **Curvature rule:** every track must satisfy `min curvature radius > halfWidth + 6 px`. Arc-based corners must use radii comfortably above half-width; spline bays tend to fold into cusps if you make inward dents too tight. `tests/tracks.test.ts` enforces this. Do not relax it — reshape the track or use `corners` instead.
 - The visual scene (rim, curbs, edge lines) and collision walls share the same offset boundary. A folded inner boundary is both ugly and physically broken.
-- Grid slots are one staggered front row just after the start line (2 slots: 60/53 px, lateral ±19). Keep start/finish `startAt` on a straight long enough for the grid.
+- Grid slots are a staggered 2-wide, 3-row grid just after the start line (6 slots: 110/104, 62/56, 14/8 px, lateral ±19; all ahead of the line, same-lane spacing 48 px). Keep start/finish `startAt` on a straight long enough for the grid.
 - Each `TrackDef` declares `world: { width, height }` (currently 2300×1400). Track boundaries must leave backdrop margin inside their own world (`minX > 120`, `maxX < world.width - 120`, `minY > 80`, `maxY < world.height - 120`), span at least 1450×850, and keep laps 4,000–6,400 px. World bounds are enforced by tests and used by the camera clamp, scene tiles and skid layer. Do not reintroduce fixed 1280×720 assumptions in rendering.
 - Dirt sections are per-sample ranges in `TrackDef.surfaces`; only Dusty Drawers has one (0.56–0.82). `SURFACES` in `track.ts` drives both physics and FX/audio.
 - After changing a track outline, re-check prop placement visually. Props are drawn under the road, only decorative. Re-run the autopilot race test to ensure AI can still lap.
@@ -100,7 +102,7 @@ npm run serve        # vite preview of dist on 0.0.0.0:5205, strict port
 ### Camera and rendering (`src/render/camera.ts`, `renderer.ts`, `scene.ts`)
 
 - `FollowCamera` is pure math (no DOM) with unit tests in `tests/camera.test.ts`. `App.updateCamera()` advances it once per live frame before audio/render; it snaps for a new session and passes `dt=0` (or is skipped) for lobby, pause, settings and results so the view freezes. Renderer functions only consume `CameraView`.
-- Default view height is 600 world units (`BASE_VIEW_HEIGHT`); lookahead is capped at 108 px; frame padding is 80×64. Two unfinished racers are framed together — the view zooms out only when needed and never leaves the world, so no human driver is ever off-screen. Once a racer finishes the camera focuses unfinished racers; if all finish it frames everyone. Do not add split-screen/rotation or drop a racer from view.
+- Default view height is 600 world units (`BASE_VIEW_HEIGHT`); lookahead is capped at 108 px; frame padding is 80×64. `raceCameraPoints` frames **human racers only** when any exist (AI opponents are tracked on the minimap); AI-only sessions (title demo) frame every car. Human unfinished racers are framed together — the view zooms out only when needed and never leaves the world, so no human driver is ever off-screen. Once a human finishes the camera focuses unfinished humans; if all finish it frames the humans. Do not add split-screen/rotation or drop a human from view.
 - Camera aspect/canvas maths uses `height / viewH`; screen shake is applied after smoothing in the renderer and must not feed back into the rig. Tags counter-scale with `clamp(viewH / BASE_VIEW_HEIGHT, 1, 2.6)`.
 - Scenes are tiled at 768 world px and 2× resolution, cached lazily for one active track. Backgrounds/road texture take world width/height; vignette/night falloff must stay a screen-space overlay. Skid layer is `world × 1.5`.
 - Audio engine and impact pan must stay camera-relative (`cameraPanX(view, worldX)`), never world-x/640.
@@ -108,12 +110,13 @@ npm run serve        # vite preview of dist on 0.0.0.0:5205, strict port
 
 ### Cars, garage, saves
 
-- **Two seats max.** `MAX_PLAYERS = 2` in `src/content/cars.ts`; `PLAYERS`, `DEFAULT_CONFIGS`, `App.players`, grid slots, lobby cards, title copy and save data all use two. Any device (`kb1`, `kb2`, `pad*`) can fill an open seat; a third device must be rejected. Do not add P3/P4 UI without changing the product cap everywhere.
+- **Two human seats max, four AI opponents.** `MAX_PLAYERS = 2`, `MAX_AI = 4`, `MAX_RACERS = 6` in `src/content/cars.ts`; `PLAYERS`, `DEFAULT_CONFIGS`, `App.players`, lobby cards, save data and human key hints use two seats. Any device (`kb1`, `kb2`, `pad*`) can fill an open seat; a third device must be rejected. AI racers use slots 2–5 via `AI_DRIVERS`/`RACER_THEMES`/`racerTheme(slot)` — never index `PLAYERS[r.slot]` for arbitrary racers. Do not add P3/P4 human seats without changing the product cap everywhere.
+- **Player names:** `names` is a per-seat `[string, string]` array (`DEFAULT_NAMES` = P1/P2), edited inline on lobby cards (`#lobby-players` `.pc-name-input`) and saved in `bolide-club-save-v1`. Sanitize with `sanitizePlayerName` (trim/collapse whitespace, strip control chars, cap `MAX_NAME_LENGTH = 12` code points, fallback when empty) on load and commit; **always escape user names with `escapeHtml`** before HTML interpolation (toasts use `textContent`). Inputs are ignored by `InputManager`, and Enter/Escape keydown handlers `stopPropagation`; do not re-render the lobby from a name input's blur handler or button clicks will be lost.
 - Every config field is a clamped index into its catalog array. Sanitize loaded saves with `sanitizeConfig`. All defaults live in `DEFAULT_CONFIGS` (two). Configs beyond two seats truncate to seats 1–2.
 - Cosmetics never alter physics/collision. If a new body's visual silhouette is much longer/wider than the collision envelope, adjust art, not physics.
 - Adding a car part: add to the catalog in `src/content/cars.ts` (name, optional blurb/color), implement rendering in `src/render/carArt.ts`, verify size limits and contrast, then check the garage grid and preview. `GARAGE_TABS` defines tabs/fields.
 - `CarConfig` fields: `body, paint, accent, decal, spoiler, roof, wheels, rim`.
-- Save on every garage change/close, settings slider change, toggle and mute. Keep all storage calls wrapped in try/catch.
+- Save on every garage change/close, name commit, settings slider change, toggle and mute. Keep all storage calls wrapped in try/catch. AI count/pace are intentionally not persisted (reset when returning to Title).
 - Canvas text for body font must use `'Outfit Variable'` (CSS family name); the display font is `Bungee`. The shorthand `'Outfit'` is NOT loaded as a Canvas font.
 - Car art coordinate system is local: +X forward, +Y right, origin at car centre. `drawCar` draws at whatever scale/rotation the caller sets; passes should stay crisp at ~3.25× (garage) and ~1–1.5× (world).
 
@@ -136,7 +139,7 @@ npm run serve        # vite preview of dist on 0.0.0.0:5205, strict port
 - Key conflicts (intentional, documented in README):
   - Title/lobby: P1 `Space` = confirm/open garage, P1 `Enter` = Start/Ready. P2 `Enter` = confirm/open garage, P2 `Right Shift` = Start/Ready/join. Because `Enter` belongs to P1's ready action, **P2 joins the lobby with Right Shift** (prompt text says so). Do not "fix" this by reassigning Enter without updating all docs, hints and tests.
   - Garage randomize is the **alt** action (`R` P1, `.` P2, `Y` pad), not confirm. Confirm in garage does nothing. Tab switching uses `W/S`, arrows, pad up/down, or LB/RB; hold-to-repeat applies to left/right options.
-  - Host track/laps: global keyboard `Q`/`E` and `Z`/`X`; gamepad host `LB`/`RB` and `Y`. Changing track or laps un-readies the host.
+  - Host track/laps/AI: global keyboard `Q`/`E` track, `Z`/`X` laps, `C`/`V` AI count (0–4), `R` AI pace; gamepad host `LB`/`RB` track, `Y` laps, D-pad left/right AI count, up/down AI pace. Changing track, laps, AI count or pace un-readies the host. AI pace chip `#ai-level` is hidden when AI count is 0.
   - Global `F` toggles fullscreen (direct keydown listener, any mode including racing, no modifier). It does not overlap driving/menu bindings; update README/PROMPT and the Settings hint if it ever moves.
 - Pause during race: `Escape` or any gamepad racer's `Start`. Resume from pause via `Escape`, host-ish device `Start`, or `Back`; arrow/stick up/down moves focus, confirm activates. Pause `R`/gamepad `Select` is reset during racing, not in menus. Middle action opens Settings.
 - Results: left/right/up/down moves focus, confirm/start activates, back/`Esc` returns to pit lane.
@@ -151,7 +154,7 @@ npm run serve        # vite preview of dist on 0.0.0.0:5205, strict port
 - `updateCamera(dt)` runs after the mode update and before audio/render. A new session (`race`/`attract`) snaps; live title and active race frames follow; lobby/pause/settings/results freeze. On resize, `onResize` calls `updateCamera(0)` so aspect/clamping update without movement. Race HUD minimap redraws in `renderFrame` only while `mode === 'race'`; title/lobby passes `camera.view(attract)` to `renderAttract`.
 - `applyModeUi()` toggles `#app[data-mode]`, `#screen-title`, `#screen-lobby`, `#hud`. Top tools (mute/fullscreen/settings) hide via CSS under `data-mode='race'`; overlays sit above them (z-index 100). `refreshRaceLabels()` rebuilds localized track header + HUD cards + values and is called on start and live locale switches.
 - Screen construction order matters: make the target screen visible **before** drawing canvases (`renderLobby`, `renderGarage`, `drawCarShowcase`, `drawTrackMiniMap`) so `clientWidth/Height` are non-zero. On resize, re-render lobby previews/minimap or open garage.
-- Title runs an autopilot `attract` RaceSession on Rookie Ring (2 laps, no countdown) in the update loop and resets after completion + 2.2 s. Lobby renders the same attract frame frozen behind its backdrop; only title steps it.
+- Title runs a six-car AI `attract` RaceSession on Rookie Ring (2 laps, no countdown: two cover cars + all four AI drivers, all `isAI`) in the update loop and resets after completion + 2.2 s. Lobby renders the same attract frame frozen behind its backdrop; only title steps it.
 - `startRace()` clears overlays, rebuilds HUD cards, resets renderer effects, sets audio to race, shows countdown 3 immediately, and clears pressed edges. If restarting from pause, `audio.setPaused(false)` and unpause state are handled there.
 - Do not render HUD/settings/garage canvases every frame unnecessarily; previews redraw only on changes. HUD text updates each frame from `updateHud` and is cheap.
 - Avoid calling `requestAnimationFrame` anywhere except `App.frame`. All UI/audio timing flows through the single loop or CSS/WAAPI animations.
@@ -164,18 +167,18 @@ npm run serve        # vite preview of dist on 0.0.0.0:5205, strict port
 - **Never construct AudioContext at module load or before a user gesture.** `App` calls `ensureAudio()` from captured pointerdown/keydown listeners and UI actions. Autoplay policies require this.
 - `unlock()` sets `unlocked = true` synchronously before awaiting `resume()` to avoid double-context races. Saved settings are applied once the context exists.
 - Master gain is zero when muted. `musicGain` scales by music setting; `musicDuck` handles mode/pause ducking; `sfxGain` scales one-shots and engines. Don't bypass buses.
-- Engine voices are keyed by `racer.id` (two active racers max); the pool can stay at four voices. They fade to zero when absent or inactive. `App.updateEnginesAudio()` sends an empty list outside an active race, while paused, or while settings is open. Engine pan uses `cameraPanX(this.camera.view(this.race), r.x)`; update order is `updateCamera` → `updateEnginesAudio`.
+- Engine voices are keyed by `racer.id` (up to six active racers); AI voices are mixed at 0.52× (`EngineUpdate.isAI`). They fade to zero when absent or inactive. `App.updateEnginesAudio()` sends an empty list outside an active race, while paused, or while settings is open. Engine pan uses `cameraPanX(this.camera.view(this.race), r.x)`; update order is `updateCamera` → `updateEnginesAudio`.
 - When editing sounds or music, test in Chrome with console open; verify no exceptions. Report honestly that audio was not auditioned by ear unless a human actually listened.
-- Keep engine/sfx levels moderate so two cars plus squeal do not clip; one-shot impact calls are throttled (~70 ms) in `handleRaceStep` and pan from the camera view.
+- Keep engine/sfx levels moderate so a six-car pack plus squeal does not clip; one-shot impact calls are throttled (~70 ms) in `handleRaceStep` and pan from the camera view.
 
 ### Debug panel and test API
 
 - `?debug` adds the tuning panel (`#debug-panel` with `#dbg-stats` and `input[data-tune]` sliders) to the DOM. Without `?debug`, Backquote does nothing and the panel stays hidden. Update sliders when adding live-tunable `TUNING` keys (optional).
 - `window.__bolideClub` is installed in `App.installTestApi()`; keep it stable, it is the browser verification contract:
   - `info()` → `{title, version, mode, tracks:[{id,name,length,n}]}`
-  - `state()` → full app snapshot: `mode, camera, paused, settingsOpen, locale, fullscreen, fullscreenSupported, garage, players` (2), `hostSlot, trackIndex, laps, audio, audioCtx, audioUnlocked, shake, race` (race includes phase, countdown, time, laps, track, racers with position/lap/lapTimes/bestLap/nextCp/finished/speed/yaw/slip/etc.). `camera` is `{x,y,viewH,viewW}` for the active race session (still populated when the race is frozen in `results`), otherwise `null`. `locale` is `'en' | 'fr'`; `fullscreen` is derived from `document.fullscreenElement`; `info().tracks[].name` stays canonical English.
+  - `state()` → full app snapshot: `mode, camera, paused, settingsOpen, locale, fullscreen, fullscreenSupported, garage, names, players` (2, incl. `name`), `hostSlot, trackIndex, laps, aiCount, aiLevel, audio, audioCtx, audioUnlocked, shake, race` (race includes phase, countdown, time, laps, track, racers with `slot/deviceId/name/isAI/aiLevel` + position/lap/lapTimes/bestLap/nextCp/finished/speed/yaw/slip/etc.). `camera` is `{x,y,viewH,viewW}` for the active race session (still populated when the race is frozen in `results`), otherwise `null`. `locale` is `'en' | 'fr'`; `fullscreen` is derived from `document.fullscreenElement`; `info().tracks[].name` stays canonical English.
   - `perf()` → `{fps, frameMs, p95FrameMs, samples, dpr, canvas:[w,h], simTick}`
-  - `quickRace({track?, laps?, slots?, skipCountdown?})` → resets players from saved per-seat configs, seats each valid slot 0–1 (devices `kb1`, `kb2`), starts race, returns state. Slots outside 0–1 are ignored. There is no longer any 2/3 fallback. Use `autopilot(true)` to finish races for screenshots/results tests.
+  - `quickRace({track?, laps?, slots?, skipCountdown?, ai?, aiLevel?, names?})` → resets players from saved per-seat configs, seats each valid slot 0–1 (devices `kb1`, `kb2`), applies optional in-memory `names` and `ai` (0–4, default 4) / `aiLevel` (`chill|club|pro`, default `club`), starts race, returns state. Slots outside 0–1 are ignored. Use `autopilot(true)` to finish races for screenshots/results tests.
   - `autopilot(on=true)` → sets every racer to autopilot for the current race.
   - `openGarage(slot=0)`, `closeGarage()`, `exitToTitle()`.
 - The API must remain harmless in normal play. Don't add shortcuts here that bypass simulation results unless clearly named as test utilities (autopilot already exists).
@@ -183,7 +186,7 @@ npm run serve        # vite preview of dist on 0.0.0.0:5205, strict port
 ## Commands for tuning and testing
 
 - Physics feel: `npx vitest run tests/physics.test.ts --reporter=verbose`; use temporary scratch tests under `tests/` (delete before finishing) or the `?debug` tuning panel.
-- Full autopilot track validation: `npx vitest run tests/race.test.ts`. Any track geometry change can cause AI stuck; autopilot has reverse-out recovery, but a track that frequently needs it should be smoothed.
+- Full autopilot/race validation: `npx vitest run tests/race.test.ts`. Any track geometry change can cause AI stuck; AI has reverse-out recovery plus a 2.2 s centre-line failsafe reset, but a track that frequently triggers it should be smoothed. The 6-car full-race tests use a 15 s test timeout because Node simulates ~5 s per track.
 - Track curvature check: `tests/tracks.test.ts` fails if the tightest sample radius ≤ half-width + 6. If you add a track, also screenshot it in a race (inspect inner edges for folds, tile seams, prop overlap and camera framing) before trusting the test.
 - Camera checks: `npx vitest run tests/camera.test.ts`. Rendering changes that touch view maths, lookahead, tags, scene tiles, skid scale or audio pan must keep these green and be re-checked in real Chrome at 4:3 and 16:9.
 - Localization checks: `npx vitest run tests/i18n.test.ts`. Run after adding or changing any user-facing copy, catalog item, or `data-i18n*` attribute in `index.html`; English/French keys must stay in sync and every `index.html` key must exist in both catalogs.
@@ -221,7 +224,9 @@ This repo runs on a WSL2 + Windows setup; real-browser checks go through **Windo
    // Jump straight to a race and let AI finish it (do not test human input with autopilot on)
    window.__bolideClub.quickRace({ track: 3, laps: 1, slots: [0,1], skipCountdown: true });
    window.__bolideClub.autopilot(true);
-   // Perf after ~5 s in the two-car race; state() also exposes the live camera
+   // Six-car race with named humans + 4 AI opponents (Chill / Club / Pro)
+   window.__bolideClub.quickRace({ track: 0, laps: 1, slots: [0,1], ai: 4, aiLevel: 'club', names: ['Alex', 'Maya'], skipCountdown: true });
+   // Perf after ~5 s; state() also exposes the live camera, names, aiCount, aiLevel
    ({ perf: window.__bolideClub.perf(), camera: window.__bolideClub.state().camera })
    ```
    Bypass the 3 s countdown for screenshots with `skipCountdown: true`; for countdown checks poll `getComputedStyle(document.getElementById('countdown')).opacity` and `state().race.phase` every ~70 ms.
@@ -234,7 +239,7 @@ This repo runs on a WSL2 + Windows setup; real-browser checks go through **Windo
    // Unsupported fullscreen fallback: new tab loaded with initScript defining Document.prototype.fullscreenEnabled -> false; both controls hidden, 'fullscreen' absent from visible [data-setting] rows
    ```
 8. Always check `list_console_messages({pageId, types:['error','warn']})` after each major flow; there should be none.
-9. Performance: bring the Windows Chrome window to the foreground (it normally is via the bridge), run a two-car race ~5–6 s and again after crossing tile boundaries, read `perf()`. Current baseline on Midnight Mat, two-car autopilot, after a 3 s warm-up: **1448×907 CSS / DPR 1.25 / canvas 1810×1134 → 59.95 fps avg, 16.68 ms avg, 16.9 ms p95** (the very first 6.5 s sample, which includes scene-tile generation, averaged 55.93 fps / 17.88 ms); **1024×770 CSS / DPR 1.25 / canvas 1280×963 → 59.93 fps avg, 16.69 ms avg, 16.8 ms p95** after the same 3 s warm-up. Vsync-capped 60 Hz with a 120 Hz sim. Report exact viewport/DPR/canvas and p95, not just a rounded fps. Never cite headless/software-rendered numbers as real-GPU performance.
+9. Performance: bring the Windows Chrome window to the foreground (it normally is via the bridge), run a two-car race ~5–6 s and again after crossing tile boundaries, read `perf()`. Earlier baseline on Midnight Mat, two-car autopilot, after a 3 s warm-up: **1448×907 CSS / DPR 1.25 / canvas 1810×1134 → 59.95 fps avg, 16.68 ms avg, 16.9 ms p95** (the very first 6.5 s sample, which includes scene-tile generation, averaged 55.93 fps / 17.88 ms); **1024×770 CSS / DPR 1.25 / canvas 1280×963 → 59.93 fps avg, 16.69 ms avg, 16.8 ms p95** after the same 3 s warm-up. Six-car baseline (2 humans + 4 AI, Rookie Ring): **1442×902 CSS / canvas 1803×1128 → 59.95 fps / 16.68 ms avg / 16.8 ms p95**; **1026×770 CSS / canvas 1283×963 → 59.93 fps / 16.69 ms avg / 16.9 ms p95**. Vsync-capped 60 Hz with a 120 Hz sim. Report exact viewport/DPR/canvas and p95, not just a rounded fps. Never cite headless/software-rendered numbers as real-GPU performance.
 10. Live deploy: after pushing to `main`, check the **Deploy to GitHub Pages** run in the Actions tab and open [https://niuqsoj.github.io/bolide-club/](https://niuqsoj.github.io/bolide-club/) in a fresh tab. The page must reference `./assets/...` (not `/src/main.ts`), load all assets, boot `window.__bolideClub.info().title === 'Bolide Club'` and produce a clean console. Pages **Source** must remain **GitHub Actions**; a branch deployment overwrites the artifact with raw source.
 11. Cleanup: clear localStorage for each origin you used (`localStorage.clear()` on 5199/5205 and the live site), navigate the page to `about:blank` or close pages you opened, and stop your Vite dev/preview processes (`ps -eo pid,args | grep .../racecar/node_modules/.bin/vite`, kill only those PIDs). Never kill unrelated projects' Vite processes (another workspace runs Vite on 5175).
 12. Report honestly: if no physical controller or human listening test was done, write that explicitly. If browser verification could not run, state the failed preflight step instead of claiming a pass.
@@ -251,7 +256,7 @@ This repo runs on a WSL2 + Windows setup; real-browser checks go through **Windo
 
 ## Definition of done (checklist)
 
-- [ ] `npm test` passes (currently 68) and `npm run build` succeeds (`tsc --noEmit` + Vite bundle).
+- [ ] `npm test` passes (currently 82) and `npm run build` succeeds (`tsc --noEmit` + Vite bundle).
 - [ ] Changed simulation behavior has tests; track changes pass geometry + curvature + autopilot race tests; new UI text/keys are covered by `tests/i18n.test.ts`.
 - [ ] Browser flow verified in real Chrome when UI/flow/control code changed; no console errors/warnings; screenshots checked in both English and French at 1446×906 and 1024×768.
 - [ ] Fullscreen verified via real button/`F`/settings toggle, exit resync and unsupported fallback; no auto-fullscreen on load.

@@ -485,14 +485,16 @@ export function buildTrack(def: TrackDef): Track {
     };
   });
 
-  // Staggered 2-wide front row just past the start/finish line (P1 slightly ahead of P2).
-  const rowS = [60, 53];
-  const lat = [-19, 19];
-  for (let col = 0; col < 2; col++) {
-    const s = track.sampleAtS(rowS[col]);
+  // Staggered 2-wide, 3-row grid just past the start/finish line (6 slots):
+  // front row = human seats, rows 2-3 = AI opponents. Same-lane spacing is 48 px
+  // so cars start cleanly separated; all slots stay ahead of the line (u > 0).
+  const rowS = [110, 104, 62, 56, 14, 8];
+  const lat = [-19, 19, -19, 19, -19, 19];
+  for (let i = 0; i < rowS.length; i++) {
+    const s = track.sampleAtS(rowS[i]);
     track.gridSlots.push({
-      x: s.x + s.nx * lat[col],
-      y: s.y + s.ny * lat[col],
+      x: s.x + s.nx * lat[i],
+      y: s.y + s.ny * lat[i],
       angle: Math.atan2(s.ty, s.tx),
     });
   }

@@ -5,7 +5,8 @@
 export const en = {
   // Document metadata
   'meta.title': 'Bolide Club — Local Couch Drift Racing',
-  'meta.description': 'Bolide Club — a local couch multiplayer top-down drift racer with tiny customizable cars.',
+  'meta.description':
+    'Bolide Club — a local couch multiplayer top-down drift racer with tiny customizable cars and AI opponents.',
 
   // Top-right tools
   'tools.muteAria': 'Mute audio',
@@ -21,14 +22,14 @@ export const en = {
 
   // Title screen
   'title.aria': 'Title screen',
-  'title.eyebrow': 'LOCAL CATCH-UP RACING · 1–2 PLAYERS',
+  'title.eyebrow': 'LOCAL CATCH-UP RACING · 1–2 PLAYERS + AI',
   'title.tagline': 'ONE SCREEN · ONE SOFA · ZERO MERCY',
   'title.kicker': 'TINY CARS. BIG DRIFTS.',
   'title.blurb':
     'Pocket-sized cars, handbrake flicks and the fastest line around the kitchen table. Customise your ride, then settle it wheel-to-wheel.',
   'title.start': 'START ENGINE',
   'title.startHintHtml': 'press <kbd>SPACE</kbd> / <kbd>ENTER</kbd> / gamepad <kbd>A</kbd> — or click',
-  'title.badgePlayers': '1–2 PLAYERS',
+  'title.badgePlayers': '1–2 PLAYERS + AI',
   'title.badgeCamera': 'FOLLOW CAMERA',
   'title.badgeCircuits': '4 BIG CIRCUITS',
   'title.controlsAria': 'Controls',
@@ -62,8 +63,8 @@ export const en = {
   'lobby.lapsAria': 'Lap count',
   'lobby.fewerLapsAria': 'Fewer laps',
   'lobby.moreLapsAria': 'More laps',
-  'lobby.hostKeyKb': 'HOST: Q / E TRACK · Z / X LAPS',
-  'lobby.hostKeyPad': 'HOST: LB / RB TRACK · Y LAPS',
+  'lobby.hostKeyKb': 'HOST: Q / E TRACK · Z / X LAPS\nC / V AI · R PACE',
+  'lobby.hostKeyPad': 'HOST: LB / RB TRACK · Y LAPS\n◀ ▶ AI · ▲ ▼ PACE',
   'lobby.hostJoinCompact': 'JOIN: SPACE / R SHIFT / PAD A',
   'lobby.playersAria': 'Players',
   'lobby.footEditHtml': '<kbd>A</kbd>/<kbd>SPACE</kbd>/<kbd>ENTER</kbd> edit car',
@@ -76,7 +77,7 @@ export const en = {
   'lobby.waitingDriver': 'Waiting for driver',
   'lobby.emptyJoinHtml': 'Press <kbd>SPACE</kbd> / <kbd>R SHIFT</kbd> / <kbd>A</kbd> to join',
   'lobby.addDriver': '+ ADD DRIVER',
-  'lobby.emptySmall': 'P1 keyboard, P2 keyboard or any gamepad. Two drivers max on one screen.',
+  'lobby.emptySmall': 'P1 keyboard, P2 keyboard or any gamepad. Two human seats max — add AI opponents above.',
   'lobby.host': 'HOST',
   'lobby.ready': 'READY ✓',
   'lobby.notReady': 'NOT READY',
@@ -89,6 +90,20 @@ export const en = {
   'lobby.surfaceTarmac': 'Tarmac',
   'lobby.surfaceTarmacDirt': 'Tarmac + dirt',
   'lobby.difficulty': '{stars} difficulty',
+  'lobby.aiOpponents': 'AI OPPONENTS',
+  'lobby.aiAria': 'AI opponents',
+  'lobby.fewerAiAria': 'Fewer AI opponents',
+  'lobby.moreAiAria': 'More AI opponents',
+  'lobby.aiPace': 'PACE',
+  'lobby.aiPaceAria': 'AI pace: {level}. Click to change.',
+  'lobby.nameAria': 'Driver name for {player}',
+  'lobby.nameTitle': 'Click to edit driver name',
+
+  // AI opponents
+  'ai.tag': 'AI',
+  'ai.level.chill': 'CHILL',
+  'ai.level.club': 'CLUB',
+  'ai.level.pro': 'PRO',
 
   // Themes, tracks and surfaces (display only; simulation keeps canonical data)
   'theme.table.label': 'Tabletop',

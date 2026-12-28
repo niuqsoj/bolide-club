@@ -20,11 +20,24 @@ describe('track geometry', () => {
         expect(track.bounds.maxY - track.bounds.minY).toBeGreaterThan(850);
       });
 
-      it('has two grid slots on the road just after the line', () => {
-        expect(track.gridSlots).toHaveLength(2);
+      it('has six non-overlapping grid slots on the road just after the line', () => {
+        expect(track.gridSlots).toHaveLength(6);
+        let prevU = Infinity;
         for (const slot of track.gridSlots) {
           const near = track.nearest(slot.x, slot.y);
           expect(Math.abs(near.side)).toBeLessThan(track.halfWidth - 10);
+          // Every slot sits ahead of the line so standings start in grid order.
+          expect(near.u).toBeGreaterThan(0);
+          expect(near.u).toBeLessThan(0.08);
+          expect(near.u).toBeLessThanOrEqual(prevU + 1e-6);
+          prevU = near.u;
+        }
+        for (let i = 0; i < track.gridSlots.length; i++) {
+          for (let j = i + 1; j < track.gridSlots.length; j++) {
+            const a = track.gridSlots[i];
+            const b = track.gridSlots[j];
+            expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(36);
+          }
         }
       });
 

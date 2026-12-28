@@ -48,9 +48,13 @@ export interface Rect {
 export function raceCameraPoints(session: RaceSession, alpha: number): CameraPoint[] {
   const racers = session.racers;
   if (racers.length === 0) return [];
+  // Real races follow the human drivers only; AI opponents are tracked on the minimap.
+  // AI-only sessions (title demo) frame every car.
+  const humans = racers.filter((r) => !r.isAI);
+  const focus = humans.length > 0 ? humans : racers;
   // Once someone finishes they become a ghost on autopilot; keep the camera on the racers still fighting.
-  const unfinished = racers.filter((r) => !r.finished);
-  const active = unfinished.length > 0 ? unfinished : racers;
+  const unfinished = focus.filter((r) => !r.finished);
+  const active = unfinished.length > 0 ? unfinished : focus;
   return active.map((r) => {
     const x = lerp(r.prevX, r.x, alpha);
     const y = lerp(r.prevY, r.y, alpha);

@@ -170,13 +170,25 @@
             </div>
             <div class="track-side">
               <div class="track-pips" id="track-pips"></div>
-              <div class="lap-select" aria-label="Lap count" data-i18n-aria="lobby.lapsAria">
-                <span class="mini-label" data-i18n="lobby.laps">LAPS</span>
-                <button class="round-btn" id="laps-minus" type="button" aria-label="Fewer laps" data-i18n-aria="lobby.fewerLapsAria">−</button>
-                <b id="laps-value">2</b>
-                <button class="round-btn" id="laps-plus" type="button" aria-label="More laps" data-i18n-aria="lobby.moreLapsAria">+</button>
+              <div class="side-controls">
+                <div class="lap-select" aria-label="Lap count" data-i18n-aria="lobby.lapsAria">
+                  <span class="mini-label" data-i18n="lobby.laps">LAPS</span>
+                  <button class="round-btn" id="laps-minus" type="button" aria-label="Fewer laps" data-i18n-aria="lobby.fewerLapsAria">−</button>
+                  <b id="laps-value">2</b>
+                  <button class="round-btn" id="laps-plus" type="button" aria-label="More laps" data-i18n-aria="lobby.moreLapsAria">+</button>
+                </div>
+                <div class="lap-select ai-select" aria-label="AI opponents" data-i18n-aria="lobby.aiAria">
+                  <span class="mini-label" data-i18n="lobby.aiOpponents">AI OPPONENTS</span>
+                  <button class="round-btn" id="ai-minus" type="button" aria-label="Fewer AI opponents" data-i18n-aria="lobby.fewerAiAria">−</button>
+                  <b id="ai-count">0</b>
+                  <button class="round-btn" id="ai-plus" type="button" aria-label="More AI opponents" data-i18n-aria="lobby.moreAiAria">+</button>
+                </div>
+                <button class="ai-level-btn hidden" id="ai-level" type="button">
+                  <span class="mini-label" data-i18n="lobby.aiPace">PACE</span>
+                  <b id="ai-level-value">CLUB</b>
+                </button>
               </div>
-              <div class="mini-label host-key-hint" id="host-key-hint">HOST: Q / E TRACK · Z / X LAPS</div>
+              <div class="mini-label host-key-hint" id="host-key-hint">HOST: Q / E TRACK · Z / X LAPS · C / V AI · R PACE</div>
             </div>
             <button class="arrow-btn" id="track-next" type="button" aria-label="Next track" data-i18n-aria="lobby.nextTrackAria">›</button>
           </section>

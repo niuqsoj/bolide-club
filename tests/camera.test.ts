@@ -200,6 +200,60 @@ describe('follow camera', () => {
     expect(r.y).toBeLessThan(rect.y + rect.height);
   });
 
+  it('frames human racers only when AI opponents are present, and all cars in AI-only demos', () => {
+    const track = getTrack(0);
+    const tracked = new RaceSession({
+      track,
+      laps: 3,
+      countdown: false,
+      racers: [
+        { slot: 0, deviceId: 'kb1', config: DEFAULT_CONFIGS[0], name: 'ALEX', isAI: false },
+        { slot: 2, deviceId: 'ai-0', config: DEFAULT_CONFIGS[0], name: 'SUNNY', isAI: true },
+        { slot: 3, deviceId: 'ai-1', config: DEFAULT_CONFIGS[1], name: 'PLUM', isAI: true },
+      ],
+    });
+    placeAtU(tracked, 0, 0.2);
+    placeAtU(tracked, 1, 0.65);
+    placeAtU(tracked, 2, 0.85);
+    const points = raceCameraPoints(tracked, 1);
+    expect(points).toHaveLength(1);
+    expect(points[0].x).toBeCloseTo(tracked.racers[0].x, 5);
+    expect(points[0].y).toBeCloseTo(tracked.racers[0].y, 5);
+    const cam = new FollowCamera();
+    cam.reset(tracked, 1, 16 / 9);
+    expect(cam.viewH).toBeCloseTo(BASE_VIEW_HEIGHT, 4);
+    const rect = cam.rect();
+    const human = tracked.racers[0];
+    expect(human.x).toBeGreaterThan(rect.x);
+    expect(human.x).toBeLessThan(rect.x + rect.width);
+    expect(human.y).toBeGreaterThan(rect.y);
+    expect(human.y).toBeLessThan(rect.y + rect.height);
+    // At least one far-away AI car is off-screen and tracked by the minimap instead.
+    const offscreen = tracked.racers.slice(1).some((r) => {
+      return r.x < rect.x || r.x > rect.x + rect.width || r.y < rect.y || r.y > rect.y + rect.height;
+    });
+    expect(offscreen).toBe(true);
+
+    const demo = new RaceSession({
+      track,
+      laps: 2,
+      countdown: false,
+      demo: true,
+      racers: [
+        { slot: 0, deviceId: 'demo-0', config: DEFAULT_CONFIGS[0] },
+        { slot: 1, deviceId: 'demo-1', config: DEFAULT_CONFIGS[1] },
+        { slot: 2, deviceId: 'demo-2', config: DEFAULT_CONFIGS[0], isAI: true },
+      ],
+    });
+    placeAtU(demo, 0, 0.05);
+    placeAtU(demo, 1, 0.55);
+    placeAtU(demo, 2, 0.8);
+    expect(raceCameraPoints(demo, 1)).toHaveLength(3);
+    const demoCam = new FollowCamera();
+    demoCam.reset(demo, 1, 16 / 9);
+    expect(demoCam.viewH).toBeGreaterThan(BASE_VIEW_HEIGHT);
+  });
+
   it('projects world points and pans audio relative to the camera', () => {
     const race = makeRace(0, 1);
     placeAtU(race, 0, 0.4);

@@ -8,7 +8,7 @@ export const fr: Catalog = {
   // Document metadata
   'meta.title': 'Bolide Club — Course drift locale sur canapé',
   'meta.description':
-    'Bolide Club — un jeu de course drift local en vue de dessus pour 1 à 2 joueurs sur canapé, avec de minuscules voitures personnalisables.',
+    'Bolide Club — un jeu de course drift local en vue de dessus pour 1 à 2 joueurs sur canapé, avec de minuscules voitures personnalisables et des adversaires IA.',
 
   // Top-right tools
   'tools.muteAria': 'Couper le son',
@@ -24,7 +24,7 @@ export const fr: Catalog = {
 
   // Title screen
   'title.aria': 'Écran titre',
-  'title.eyebrow': 'COURSE LOCALE DE POURSUITE · 1–2 JOUEURS',
+  'title.eyebrow': 'COURSE LOCALE DE POURSUITE · 1–2 JOUEURS + IA',
   'title.tagline': 'UN ÉCRAN · UN CANAPÉ · ZÉRO PITIÉ',
   'title.kicker': 'MINI VOITURES. GROS DRIFTS.',
   'title.blurb':
@@ -32,7 +32,7 @@ export const fr: Catalog = {
   'title.start': 'DÉMARRER',
   'title.startHintHtml':
     'appuyez sur <kbd>ESPACE</kbd> / <kbd>ENTRÉE</kbd> / manette <kbd>A</kbd> — ou cliquez',
-  'title.badgePlayers': '1–2 JOUEURS',
+  'title.badgePlayers': '1–2 JOUEURS + IA',
   'title.badgeCamera': 'CAMÉRA SUIVEUSE',
   'title.badgeCircuits': '4 GRANDS CIRCUITS',
   'title.controlsAria': 'Commandes',
@@ -66,8 +66,8 @@ export const fr: Catalog = {
   'lobby.lapsAria': 'Nombre de tours',
   'lobby.fewerLapsAria': 'Moins de tours',
   'lobby.moreLapsAria': 'Plus de tours',
-  'lobby.hostKeyKb': 'HÔTE : Q/E CIRCUIT · Z/X TOURS',
-  'lobby.hostKeyPad': 'HÔTE : LB/RB CIRCUIT · Y TOURS',
+  'lobby.hostKeyKb': 'HÔTE : Q/E CIRCUIT · Z/X TOURS\nC/V IA · R RYTHME',
+  'lobby.hostKeyPad': 'HÔTE : LB/RB CIRCUIT · Y TOURS\n◀ ▶ IA · ▲ ▼ RYTHME',
   'lobby.hostJoinCompact': 'REJOINDRE : ESPACE / MAJ D. / MANETTE A',
   'lobby.playersAria': 'Joueurs',
   'lobby.footEditHtml': '<kbd>A</kbd>/<kbd>ESPACE</kbd>/<kbd>ENTRÉE</kbd> modifier la voiture',
@@ -81,7 +81,7 @@ export const fr: Catalog = {
   'lobby.emptyJoinHtml': 'Appuyez sur <kbd>ESPACE</kbd> / <kbd>MAJ D.</kbd> / <kbd>A</kbd> pour rejoindre',
   'lobby.addDriver': '+ AJOUTER UN PILOTE',
   'lobby.emptySmall':
-    "Clavier P1, clavier P2 ou n'importe quelle manette. Deux pilotes maximum sur un écran.",
+    "Clavier P1, clavier P2 ou n'importe quelle manette. Deux places humaines maximum — ajoutez des adversaires IA ci-dessus.",
   'lobby.host': 'HÔTE',
   'lobby.ready': 'PRÊT ✓',
   'lobby.notReady': 'PAS PRÊT',
@@ -94,6 +94,20 @@ export const fr: Catalog = {
   'lobby.surfaceTarmac': 'Bitume',
   'lobby.surfaceTarmacDirt': 'Bitume + terre',
   'lobby.difficulty': '{stars} difficulté',
+  'lobby.aiOpponents': 'ADVERSAIRES IA',
+  'lobby.aiAria': 'Adversaires IA',
+  'lobby.fewerAiAria': "Moins d'adversaires IA",
+  'lobby.moreAiAria': "Plus d'adversaires IA",
+  'lobby.aiPace': 'RYTHME',
+  'lobby.aiPaceAria': 'Rythme des IA : {level}. Cliquer pour changer.',
+  'lobby.nameAria': 'Nom du pilote {player}',
+  'lobby.nameTitle': 'Cliquer pour modifier le nom du pilote',
+
+  // AI opponents
+  'ai.tag': 'IA',
+  'ai.level.chill': 'COOL',
+  'ai.level.club': 'CLUB',
+  'ai.level.pro': 'EXPERT',
 
   // Themes, tracks and surfaces
   'theme.table.label': 'Table',

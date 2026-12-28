@@ -1,5 +1,5 @@
 import { clamp, mulberry32, randomRange } from '../core/math';
-import { PLAYERS, type CarConfig } from '../content/cars';
+import { racerTheme, type CarConfig } from '../content/cars';
 import type { PropDef, ThemeId, Track } from '../sim/track';
 import { drawCar } from './carArt';
 
@@ -1636,7 +1636,7 @@ export function drawTrackMiniMap(canvas: HTMLCanvasElement, track: Track, opts: 
 
   // Racer dots (drawn last so they stay readable on top of the camera rectangle).
   for (const racer of opts.racers ?? []) {
-    const color = PLAYERS[racer.slot % PLAYERS.length]?.color ?? '#fff4dc';
+    const color = racerTheme(racer.slot).color ?? '#fff4dc';
     ctx.save();
     ctx.globalAlpha = racer.finished ? 0.55 : 1;
     ctx.fillStyle = color;
