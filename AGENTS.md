@@ -40,6 +40,7 @@ npm run serve        # vite preview of dist on 0.0.0.0:5205, strict port
 | Path | Responsibility |
 | --- | --- |
 | `.github/workflows/deploy.yml` | GitHub Pages workflow: install, test, build, upload `./dist`, deploy with official Pages actions; push `main` or manual dispatch |
+| `docs/screenshots/` | Optimized WebP screenshots (1440 px wide) embedded in `README.md`; recapture from the current dev build when UI changes |
 | `vite.config.ts` | Dev/preview ports, Vitest config, relative `base: './'` for portable static/Pages builds |
 | `index.html` | All screens and overlays with `data-i18n*` hooks: title, lobby, HUD, countdown/toast, results, pause, garage, settings, debug panel |
 | `src/main.ts` | Imports fonts/CSS, boots `App`, surfaces boot errors, declares `window.__bolideClub` type |
