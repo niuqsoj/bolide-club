@@ -9,10 +9,11 @@ Read this before changing code. It is the working agreement for coding agents in
 ## Quick facts
 
 - **Game:** Bolide Club — local 1–2 player couch arcade drift racer, top-down, single shared screen with a shared follow camera over 2300×1400 worlds. Bilingual **English / Français** UI, plus a fullscreen toggle.
+- **Repo / live site:** [github.com/niuqsoj/bolide-club](https://github.com/niuqsoj/bolide-club) (`origin`, branch `main`) · [https://niuqsoj.github.io/bolide-club/](https://niuqsoj.github.io/bolide-club/)
 - **Stack:** Vite 8 + TypeScript (strict) + Canvas 2D + DOM/CSS + Web Audio + `localStorage`; Vitest tests.
 - **Runtime dependencies:** only `@fontsource/bungee` and `@fontsource-variable/outfit`; everything else is local code.
 - **Dev URL:** `http://localhost:5199` · **Production preview:** `http://localhost:5205`
-- **Deployment:** static GitHub Pages build via `.github/workflows/deploy.yml` (`base: './'` in `vite.config.ts`; Pages source must be **GitHub Actions**)
+- **Deployment:** static GitHub Pages build via `.github/workflows/deploy.yml` (`base: './'` in `vite.config.ts`; Pages **Source** is configured to **GitHub Actions**)
 - **Storage key:** `bolide-club-save-v1` in `localStorage` (`{ configs: CarConfig[2], audio, shake, locale }`; missing `locale` follows the browser language; configs beyond two seats truncate to seats 1–2; other save keys are ignored)
 - **Tests:** 68 Vitest tests in 5 files (update README's count whenever this changes)
 - **No backend, no network requests, no binary art/audio assets.** Fonts are bundled via Fontsource.
@@ -32,7 +33,7 @@ npm run serve        # vite preview of dist on 0.0.0.0:5205, strict port
 - `npm run preview` also targets 5199 and is unused; use `npm run serve` for production preview.
 - Stop only the Vite processes you started (match `/home/deimos411/workspace/racecar/node_modules/.bin/vite` or the port owner). Other workspaces may run their own Vite on different ports.
 - `dist/` is build output and is gitignored; never hand-edit it.
-- GitHub Pages: `.github/workflows/deploy.yml` runs on pushes to `main` and manual dispatch on Node 22 (`npm ci` → `npm test` → `npm run build` → upload `./dist` → `actions/deploy-pages`). Repository **Settings → Pages → Build and deployment → Source** must be set to **GitHub Actions**. `vite.config.ts` sets `base: './'` so `dist/` works at a root domain, a Pages project subpath (`/<repo>/`) and a custom domain; keep asset URLs relative. To test a Pages-style subpath locally, copy `dist/` to `/tmp/opencode/pages-site/<repo>/`, serve that parent with `python3 -m http.server`, and open `http://localhost:<port>/<repo>/` (check all `/assets/` requests, rendered fonts, test API and console). Do not commit `dist/` or add a remote/Jekyll branch setup.
+- GitHub Pages: live at [https://niuqsoj.github.io/bolide-club/](https://niuqsoj.github.io/bolide-club/) from [niuqsoj/bolide-club](https://github.com/niuqsoj/bolide-club) (`origin`, branch `main`). `.github/workflows/deploy.yml` runs on pushes to `main` and manual dispatch on Node 22 (`npm ci` → `npm test` → `npm run build` → upload `./dist` → `actions/deploy-pages`). Repository **Settings → Pages → Build and deployment → Source** is set to **GitHub Actions** — keep it there. If set to **Deploy from a branch**, the `pages-build-deployment` workflow builds raw source with Jekyll, serves `/src/main.ts` instead of `./assets/...`, and overwrites the Actions artifact; switch Source back to GitHub Actions and run the workflow again. `vite.config.ts` sets `base: './'` so `dist/` works at a root domain, a Pages project subpath (`/<repo>/`) and a custom domain; keep asset URLs relative. To test a Pages-style subpath locally, copy `dist/` to `/tmp/opencode/pages-site/<repo>/`, serve that parent with `python3 -m http.server`, and open `http://localhost:<port>/<repo>/` (check all `/assets/` requests, rendered fonts, test API and console). Do not commit `dist/`.
 
 ## Map of the code
 
@@ -187,6 +188,7 @@ npm run serve        # vite preview of dist on 0.0.0.0:5205, strict port
 - Localization checks: `npx vitest run tests/i18n.test.ts`. Run after adding or changing any user-facing copy, catalog item, or `data-i18n*` attribute in `index.html`; English/French keys must stay in sync and every `index.html` key must exist in both catalogs.
 - Built app check: `npm run build && npm run serve`, open `http://localhost:5205/`, verify `window.__bolideClub.info().title === 'Bolide Club'` and `state().locale === document.documentElement.lang` (`en` or `fr` matches the document title). Stop the preview server after testing.
 - Pages build check: inspect `dist/index.html` for `./assets/...` (not `/assets/...`) and optionally serve a copy under `/tmp/opencode/pages-site/<repo>/` to verify subpath loading. Never leave the temporary copy or server around.
+- Live deploy check: after pushing to `main` (or running **Actions → Deploy to GitHub Pages → Run workflow**), load [https://niuqsoj.github.io/bolide-club/](https://niuqsoj.github.io/bolide-club/) in a fresh browser tab, not with curl alone. Confirm the HTML references `./assets/...` (not `/src/main.ts`), all five JS/CSS/font requests return 200 under `/bolide-club/assets/`, `window.__bolideClub.info().title === 'Bolide Club'`, the title renders (French on a French browser), and the console is clean. If it serves raw source, Pages Source is on **Deploy from a branch**; fix the setting and re-run the workflow. Clear localStorage for the live origin after testing.
 
 ## Real-browser verification (this machine)
 
@@ -232,8 +234,9 @@ This repo runs on a WSL2 + Windows setup; real-browser checks go through **Windo
    ```
 8. Always check `list_console_messages({pageId, types:['error','warn']})` after each major flow; there should be none.
 9. Performance: bring the Windows Chrome window to the foreground (it normally is via the bridge), run a two-car race ~5–6 s and again after crossing tile boundaries, read `perf()`. Current baseline on Midnight Mat, two-car autopilot, after a 3 s warm-up: **1448×907 CSS / DPR 1.25 / canvas 1810×1134 → 59.95 fps avg, 16.68 ms avg, 16.9 ms p95** (the very first 6.5 s sample, which includes scene-tile generation, averaged 55.93 fps / 17.88 ms); **1024×770 CSS / DPR 1.25 / canvas 1280×963 → 59.93 fps avg, 16.69 ms avg, 16.8 ms p95** after the same 3 s warm-up. Vsync-capped 60 Hz with a 120 Hz sim. Report exact viewport/DPR/canvas and p95, not just a rounded fps. Never cite headless/software-rendered numbers as real-GPU performance.
-10. Cleanup: clear localStorage for each origin you used (`localStorage.clear()` on 5199/5205), navigate the page to `about:blank` or close pages you opened, and stop your Vite dev/preview processes (`ps -eo pid,args | grep .../racecar/node_modules/.bin/vite`, kill only those PIDs). Never kill unrelated projects' Vite processes (another workspace runs Vite on 5175).
-11. Report honestly: if no physical controller or human listening test was done, write that explicitly. If browser verification could not run, state the failed preflight step instead of claiming a pass.
+10. Live deploy: after pushing to `main`, check the **Deploy to GitHub Pages** run in the Actions tab and open [https://niuqsoj.github.io/bolide-club/](https://niuqsoj.github.io/bolide-club/) in a fresh tab. The page must reference `./assets/...` (not `/src/main.ts`), load all assets, boot `window.__bolideClub.info().title === 'Bolide Club'` and produce a clean console. Pages **Source** must remain **GitHub Actions**; a branch deployment overwrites the artifact with raw source.
+11. Cleanup: clear localStorage for each origin you used (`localStorage.clear()` on 5199/5205 and the live site), navigate the page to `about:blank` or close pages you opened, and stop your Vite dev/preview processes (`ps -eo pid,args | grep .../racecar/node_modules/.bin/vite`, kill only those PIDs). Never kill unrelated projects' Vite processes (another workspace runs Vite on 5175).
+12. Report honestly: if no physical controller or human listening test was done, write that explicitly. If browser verification could not run, state the failed preflight step instead of claiming a pass.
 
 ## Workflow expectations for agents
 
@@ -253,5 +256,5 @@ This repo runs on a WSL2 + Windows setup; real-browser checks go through **Windo
 - [ ] Fullscreen verified via real button/`F`/settings toggle, exit resync and unsupported fallback; no auto-fullscreen on load.
 - [ ] Controls still work for both keyboards and fake/real standard gamepads; no input leaks across modal transitions.
 - [ ] `README.md`, `PROMPT.md`, `AGENTS.md` remain accurate (controls, counts, perf, test totals, verification caveats).
-- [ ] Build still emits relative `./assets/...` paths for GitHub Pages subpaths and `.github/workflows/deploy.yml` remains valid.
+- [ ] Build still emits relative `./assets/...` paths, `.github/workflows/deploy.yml` remains valid, Pages **Source** is **GitHub Actions**, and the live site at [https://niuqsoj.github.io/bolide-club/](https://niuqsoj.github.io/bolide-club/) boots the built game with a clean console.
 - [ ] Test artifacts and servers cleaned up; no scratch tests left in `tests/`.

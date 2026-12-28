@@ -5,6 +5,8 @@
 > It is a complete product + engineering brief for recreating the game from an empty directory or
 > extending the existing repo without losing its feel.
 
+**Current build:** [https://niuqsoj.github.io/bolide-club/](https://niuqsoj.github.io/bolide-club/) · **Repository:** [github.com/niuqsoj/bolide-club](https://github.com/niuqsoj/bolide-club)
+
 ---
 
 ## Mission
@@ -50,11 +52,7 @@ feel measurable, then tune with playtest feedback.
   player-facing copy, including content names/blurbs; `<html lang>`, title/meta, aria labels and
   live screens update on switch. **Fullscreen** uses the standard element Fullscreen API.
 - Dev server: `127.0.0.1:5199` (`npm run dev`). Production preview: port `5205` (`npm run build && npm run serve`).
-- **GitHub Pages deployment:** `.github/workflows/deploy.yml` runs `npm ci`, tests and `npm run build`
-  on Node 22, uploads `dist/` and deploys with the official Pages actions on pushes to `main` or
-  manual dispatch. `vite.config.ts` sets `base: './'` so asset URLs stay relative and the same build
-  works at a project subpath (`https://<user>.github.io/<repo>/`) or a custom domain. Pages source
-  must be set to **GitHub Actions** in repository settings.
+- **GitHub Pages deployment (current: [https://niuqsoj.github.io/bolide-club/](https://niuqsoj.github.io/bolide-club/), repo [niuqsoj/bolide-club](https://github.com/niuqsoj/bolide-club)):** `.github/workflows/deploy.yml` runs `npm ci`, tests and `npm run build` on Node 22, uploads `dist/` and deploys with the official Pages actions on pushes to `main` or manual dispatch. `vite.config.ts` sets `base: './'` so asset URLs stay relative and the same build works at a project subpath (`https://<user>.github.io/<repo>/`) or a custom domain. Pages **Source** must be set to **GitHub Actions** in repository settings; **Deploy from a branch** publishes raw `index.html`/`src/main.ts` instead of the built bundle and overwrites the artifact.
 - No backend, no network calls at runtime.
 
 ## Target experience
@@ -561,7 +559,13 @@ for preflight and command details):
    load `http://localhost:<port>/<repo>/`; confirm all built JS/CSS/font resources resolve under
    `/<repo>/assets/`, fonts render, title/test API work and the console is clean. Do not push or
    require GitHub credentials to run local verification.
-10. Clean up: clear test localStorage on every origin used, close test pages, stop only your own
+10. Live Pages smoke check (after deployment): load the published URL (currently
+    `https://niuqsoj.github.io/bolide-club/`) in a fresh tab; confirm the response is the built
+    `index.html` with `./assets/...` (not `/src/main.ts`), all JS/CSS/font requests return 200 under
+    `/<repo>/assets/`, `window.__bolideClub.info().title === 'Bolide Club'`, the screenshot looks
+    right and the console is clean. If the page references `/src/main.ts`, GitHub Pages **Source**
+    is set to **Deploy from a branch** — switch it to **GitHub Actions** and re-run the workflow.
+11. Clean up: clear test localStorage on every origin used, close test pages, stop only your own
     dev/preview servers, leave no stray overlays or scratch tests.
 
 Unit tests passing is not enough: scripted browser flow, screenshot inspection, console cleanliness
@@ -584,8 +588,8 @@ and a truthful performance report are part of the deliverable.
    and unsupported fallback, i18n tests, effects, night lighting, tags, responsive CSS,
    camera-relative audio, audio full pass.
 6. **Verification & handoff** — full tests/build, real-browser flows at three sizes in both
-   languages, fullscreen checks, Ctrl+F5 fresh load, performance numbers, README/PROMPT/AGENTS sync,
-   final summary with honest gaps.
+   languages, fullscreen checks, Ctrl+F5 fresh load, local subpath + live GitHub Pages smoke checks,
+   performance numbers, README/PROMPT/AGENTS sync, final summary with honest gaps.
 
 ## Guardrails / non-goals
 
@@ -605,6 +609,9 @@ and a truthful performance report are part of the deliverable.
   behavior; fullscreen stays a user-gesture toggle whose UI mirrors `fullscreenchange`.
 - Do not switch the Vite base to an absolute root path or remove the Pages workflow; the static
   build must keep working from a project subpath such as `/bolide-club/`.
+- Do not leave GitHub Pages **Source** on **Deploy from a branch**. That runs the Jekyll
+  `pages-build-deployment` workflow, serves raw source (`/src/main.ts`) and overwrites the deployed
+  `dist/` artifact; keep **Source: GitHub Actions** and redeploy with **Run workflow** after changing it.
 - Do not use headless-only screenshots as proof of real-browser presentation/performance when the
   global Chrome MCP is available.
 - Do not fabricate verification. If you cannot test physical gamepads, touch controls, or audio by
@@ -614,8 +621,9 @@ and a truthful performance report are part of the deliverable.
 
 - [ ] `npm run dev` and `npm run build && npm run serve` both load the complete game with no errors.
 - [ ] `npm run test` passes all simulation, track, camera, race and localization tests; `tsc --noEmit` is clean.
-- [ ] `dist/` loads from both a domain root and a project subpath (`/<repo>/`) with all assets/fonts
-      resolved; `.github/workflows/deploy.yml` tests, builds and deploys `./dist` to GitHub Pages.
+- [ ] `dist/` loads from a domain root, a temporary project subpath (`/<repo>/`) and the live
+      GitHub Pages URL with all `./assets/...` JS/CSS/fonts resolved; `.github/workflows/deploy.yml`
+      tests, builds and deploys `./dist`, and Pages **Source** is **GitHub Actions**.
 - [ ] Title → lobby (1 and 2 seats, third device rejected) → garage → ready → countdown → race →
       results → rematch/pit/title works in real Chrome; pause/settings freeze the camera and sim,
       keyboard/mouse flows verified, gamepad flows checked with an injected standard-mapping pad.

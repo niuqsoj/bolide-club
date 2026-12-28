@@ -2,6 +2,8 @@
 
 **Tiny cars. Big drifts.** A local couch-multiplayer, top-down arcade drift racer that runs entirely in the browser.
 
+**Play online:** [https://niuqsoj.github.io/bolide-club/](https://niuqsoj.github.io/bolide-club/) · **Source:** [github.com/niuqsoj/bolide-club](https://github.com/niuqsoj/bolide-club)
+
 - **1–2 players on one shared screen** with a follow camera that pans around four big circuits
 - **Force-based arcade drift handling** at a fixed 120 Hz simulation step with interpolated rendering
 - **Tiny customizable cars**: 5 bodies, 12 paints, 9 accents, 7 decals, 4 spoilers, 6 roof extras, 5 wheel styles and 7 rim colors
@@ -38,19 +40,15 @@ npm run serve      # static preview on http://localhost:5205
 
 Desktop-first: Chrome or Edge is recommended. Two drivers can share one keyboard, or either/both seats can be taken by standard-mapping gamepads. There are **two seats maximum**. Everything in the pit lane, garage, pause menu and settings is also pointer-clickable. The whole interface is available in **English and French** (`Français`), and a **fullscreen** toggle is available from the top-right tools, Settings and the `F` key.
 
-### Publish with GitHub Pages
+### GitHub Pages
 
-This repository includes `.github/workflows/deploy.yml`. Every push to `main` (or a manual run from **Actions → Deploy to GitHub Pages → Run workflow**) installs with `npm ci` on Node 22, runs all tests, builds `dist/`, uploads it and deploys through the official GitHub Pages actions. Vite uses `base: './'`, so the built assets are relative and the same build works on any project site such as `https://<user>.github.io/bolide-club/` without editing any config.
+The game is live at **[https://niuqsoj.github.io/bolide-club/](https://niuqsoj.github.io/bolide-club/)** from **[niuqsoj/bolide-club](https://github.com/niuqsoj/bolide-club)**, with the repository's Pages source set to **GitHub Actions**. Every push to `main` (or a manual run from **Actions → Deploy to GitHub Pages → Run workflow**) executes `.github/workflows/deploy.yml`: install with `npm ci` on Node 22, run all tests, build `dist/`, upload it and deploy through the official GitHub Pages actions. Vite uses `base: './'`, so the built assets are relative and the same build works on any project site such as `https://<user>.github.io/<repo>/` without editing any config.
 
-1. Create an **empty** repository on GitHub named `bolide-club` (no README, `.gitignore` or license).
-2. Connect this local repo and push `main`:
-   ```bash
-   git remote add origin https://github.com/<your-github-username>/bolide-club.git
-   git push -u origin main
-   ```
-   Use the SSH URL instead if your GitHub account is set up for SSH.
-3. In the GitHub repository, open **Settings → Pages → Build and deployment** and set **Source** to **GitHub Actions**. If the push-triggered run finished before this was set, open **Actions → Deploy to GitHub Pages** and re-run it.
-4. The game is published at `https://<your-github-username>.github.io/bolide-club/` (or at a custom domain configured in Pages). No SPA fallback rules are needed because the build is a single static page.
+To deploy a fork under your own account:
+
+1. Push this repository to GitHub (recommended repo name `bolide-club`; no README, `.gitignore` or license when creating it).
+2. Open **Settings → Pages → Build and deployment** and set **Source** to **GitHub Actions**. Do not leave it on **Deploy from a branch**: that publishes the raw source `index.html`/`src/main.ts` instead of the built `dist/` bundle.
+3. Run **Actions → Deploy to GitHub Pages → Run workflow**, or push a commit to `main`. The game publishes at `https://<your-github-username>.github.io/<repo>/`. No SPA fallback rules are needed because the build is a single static page.
 
 ## How to play
 
@@ -239,7 +237,7 @@ tests/
 - **State and saves:** a single `App` instance owns all UI state. `localStorage` key `bolide-club-save-v1` stores `{ configs: CarConfig[2], audio: { master, music, sfx, muted }, shake, locale }`; loading sanitizes indices, truncates configs beyond two seats, and falls back to the browser locale when `locale` is missing/invalid. No other save keys are imported.
 - **Localization & fullscreen:** all player-facing copy goes through `src/i18n` (`t()`, `applyStaticTranslations()` for `data-i18n*` markup, and content helpers for catalog names/blurbs). Changing language calls `applyLocaleUi()`, which updates `<html lang>`, title/meta/ARIA and re-renders mounted dynamic UI (lobby, garage, HUD, pause note, results). Fullscreen uses the standard element Fullscreen API with state derived from `fullscreenchange`; the top button, Settings `role="switch"` row and `F` key all toggle it, unsupported browsers hide both controls, and an Escape arriving right after a fullscreen exit is ignored so it cannot also pause or close a modal.
 - **No background services:** the game never calls `fetch`; timers are only used for UI animation, audio scheduling, and requestAnimationFrame. Tests run in Node without DOM (the i18n test imports `index.html?raw`).
-- **Build & deployment:** `vite.config.ts` sets `base: './'` so `dist/` is portable to GitHub Pages project sites and custom domains; keep relative asset URLs. `.github/workflows/deploy.yml` runs on pushes to `main` and manual dispatch, testing and building before deploying `dist/` with `actions/configure-pages`, `actions/upload-pages-artifact` and `actions/deploy-pages`. GitHub Pages must be set to **Source: GitHub Actions** in repository settings.
+- **Build & deployment:** `vite.config.ts` sets `base: './'` so `dist/` is portable to GitHub Pages project sites and custom domains; keep relative asset URLs. `.github/workflows/deploy.yml` runs on pushes to `main` and manual dispatch, testing and building before deploying `dist/` with `actions/configure-pages`, `actions/upload-pages-artifact` and `actions/deploy-pages`. The live site is [https://niuqsoj.github.io/bolide-club/](https://niuqsoj.github.io/bolide-club/); GitHub Pages must stay set to **Source: GitHub Actions** so the branch-based Jekyll build does not overwrite the artifact with raw source.
 
 ## Verification
 
@@ -258,7 +256,7 @@ npm run build       # tsc --noEmit && vite build
 
 ### Real-browser verification
 
-Performed in Windows Chrome 159.0.8154.108 through the global `chrome-devtools` MCP server (Chrome WebGPU bridge) on the dev server `http://localhost:5199` and the production preview at `http://localhost:5205` — no headless substitute. The game is Canvas 2D, not WebGPU.
+Performed in Windows Chrome 159.0.8154.108 through the global `chrome-devtools` MCP server (Chrome WebGPU bridge) on the dev server `http://localhost:5199`, the production preview at `http://localhost:5205` and the live site at [https://niuqsoj.github.io/bolide-club/](https://niuqsoj.github.io/bolide-club/) — no headless substitute. The game is Canvas 2D, not WebGPU.
 
 - **Viewports checked with screenshots:** 1446×906 window at DPR 1.25 (1448×907–908 CSS, 16:10) and 1024×768 window (1024×770 CSS, 4:3, canvas 1280×963), including the Bolide Club title/logo at both sizes with no overflow or control overlap. Earlier localization/fullscreen passes were also checked at 1444×904 CSS (canvas 1805×1130 / 1808×1133) and 1024×768 CSS.
 - **Bolide Club rename + localization:** fresh origin storage on a `fr-FR` browser booted in French (`<html lang="fr">`, `Bolide Club — Course drift locale sur canapé`, `window.__bolideClub.info().title === 'Bolide Club'`; no legacy test-API global is exposed). Title screenshots at 1448×908 and 1024×770 CSS confirmed the stacked `BOLIDE` / `CLUB` logo fits inside the title column; the 1024 lobby showed the `BOLIDE CLUB` mini-logo and still cleared the three tool buttons. Settings → English updated `<html lang>`, title/meta, the API state and wrote `{ configs, audio, shake, locale }` under `bolide-club-save-v1`; reload kept English. A save written under a different localStorage key was ignored (no save migration) and the app kept its defaults and browser-language locale. Earlier localization passes verified title, lobby, garage (all 8 tabs, no option/description overflow), Settings, HUD, pause and results at both viewports, live language switching while paused (pause overlay + HUD updated behind the modal), `GO !`, `TOUR`/`T1/1`/`MEILLEUR`/`ARRIVÉE`, `1er`/`2e` results and accented Bungee capitals (`É`, `È`, `À`, `Ç`). Console stayed clean throughout.
@@ -270,6 +268,7 @@ Performed in Windows Chrome 159.0.8154.108 through the global `chrome-devtools` 
 - **Performance (French UI):** two-car autopilot race on Midnight Mat. At **1448×907 CSS / DPR 1.25 / canvas 1810×1134**, steady state after warm-up: **59.95 fps average, 16.68 ms average frame, 16.9 ms p95**; the first 6.5 s sample, which includes initial scene-tile generation, averaged 55.93 fps / 17.88 ms. At **1024×770 CSS / DPR 1.25 / canvas 1280×963**, after a 3 s warm-up: **59.93 fps average, 16.69 ms average frame, 16.8 ms p95**. Earlier builds measured 59.98 fps / 16.67 ms / 16.8 ms p95 at 1446×906 on Midnight Mat and 59.95 fps at 1024×768 on Rookie Ring. Vsync-capped 60 Hz with the 120 Hz sim; these figures are from the real Windows Chrome window, not headless.
 - **Production build (Bolide Club):** `npm run build`, served `dist/` on `http://localhost:5205/` and loaded a fresh origin. It booted in French (`Bolide Club — Course drift locale sur canapé`, `state().locale === 'fr'`, `fullscreenSupported: true`); Settings → English updated `<html lang>`, title and the new save (keys `configs, audio, shake, locale`); reload kept English (`Bolide Club — Local Couch Drift Racing`, `START ENGINE`). A two-car Dusty Drawers race ran at 1024×770 CSS / DPR 1.25 / canvas 1280×963 (59.98 fps avg, 16.67 ms avg, 16.8 ms p95, HUD `DUSTY DRAWERS · WORKSHOP`), console clean. The preview process was stopped after verification; earlier production checks on Dusty Drawers measured 59.93–59.95 fps with 16.8–16.9 ms p95.
 - **GitHub Pages subpath build (Bolide Club):** copied `dist/` into a temporary `/bolide-club/` directory, served it with `python3 -m http.server 5207` and loaded `http://localhost:5207/bolide-club/` in Windows Chrome 159. All 5 built resources resolved under `/bolide-club/assets/` (JS, CSS and three font files), the page booted in French with `info().title === 'Bolide Club'`, no old test API existed, and a two-car Rookie Ring race ran at 59.90 fps avg / 16.69 ms avg / 16.9 ms p95 (1024×770 CSS, canvas 1280×963) with no console errors or warnings. The GitHub Actions workflow builds and deploys this same `dist/` artifact.
+- **Live GitHub Pages site:** loaded `https://niuqsoj.github.io/bolide-club/` in Windows Chrome 159 after the `Deploy to GitHub Pages` workflow succeeded. The page served the built bundle (`./assets/index-DJrhCK6i.js`, `./assets/index-Dnx-hW1I.css`), all five JS/CSS/font resources returned HTTP 200 under `/bolide-club/assets/`, and the game booted in French with `window.__bolideClub.info().title === 'Bolide Club'`, `fullscreenSupported: true`, a clean console and the title screenshot checked. GitHub Pages **Source** is set to **GitHub Actions**; a manual workflow dispatch is required after switching from **Deploy from a branch**, which otherwise overwrites the deployment with the unbuilt source tree.
 - **Not verified by hardware/ear:** no physical gamepads were attached (only fake standard-mapping pads via `navigator.getGamepads`), and the synthesized mix was not auditioned by ear. Camera feel (zoom speed, lookahead, extreme separation zoom-out) and the track layouts were validated by tests, autopilot and scripted driving, not by a human playtest. Real Chrome-level `Esc`/`F11` fullscreen exit was not generated by CDP synthetic keys; exit-state sync was verified with `document.exitFullscreen()` and the Escape guard by a synthetic keydown.
 
 ## Known scope / not included
